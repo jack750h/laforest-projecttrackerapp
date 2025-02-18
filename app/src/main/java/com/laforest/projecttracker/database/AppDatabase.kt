@@ -1,0 +1,50 @@
+package com.laforest.projecttracker.database
+
+import android.content.Context
+import androidx.room.Database
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import com.laforest.projecttracker.dao.DashDao
+import com.laforest.projecttracker.dao.JobDao
+import com.laforest.projecttracker.dao.ScanDao
+import com.laforest.projecttracker.dao.StageDao
+import com.laforest.projecttracker.entity.Dash
+import com.laforest.projecttracker.entity.Job
+import com.laforest.projecttracker.entity.Stage
+import com.laforest.projecttracker.entity.Scans
+
+@Database(
+    entities = [
+        Dash::class,
+        Job::class,
+        Stage::class,
+        Scans::class
+    ],
+    version = 1,
+    exportSchema = false
+)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun dashDao(): DashDao
+    abstract fun jobDao(): JobDao
+    abstract fun stageDao(): StageDao
+    abstract fun scansDao(): ScanDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: AppDatabase? = null
+
+        fun getDatabase(context: Context): AppDatabase {
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "app_database"
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
+                INSTANCE = instance
+                instance
+            }
+        }
+    }
+}

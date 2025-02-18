@@ -1,0 +1,30 @@
+package com.laforest.projecttracker.entity
+
+import androidx.room.ColumnInfo
+import androidx.room.Entity
+import androidx.room.PrimaryKey
+import com.google.gson.annotations.SerializedName
+
+@Entity(tableName = "Dash")
+data class Dash(
+    @SerializedName("DashID")
+    @ColumnInfo("DashID")
+    @PrimaryKey(autoGenerate = false)
+    val dashId: Int,
+
+    @SerializedName("JobID")
+    @ColumnInfo("JobID")
+    val jobId: Int,
+
+    @SerializedName("DashName")
+    @ColumnInfo("DashName")
+    val dashName: String,
+
+    @SerializedName("Description")
+    @ColumnInfo("Description")
+    val description: String,
+
+    @SerializedName("CompletionDate")
+    @ColumnInfo("CompletionDate")
+    val completionDate: String
+)
