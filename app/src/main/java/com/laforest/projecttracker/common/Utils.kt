@@ -21,9 +21,9 @@ object Utils {
                     val jobList = jobResponse.body()
                     jobList?.forEach { job ->
                         if (appDatabase.jobDao().jobExists(job.JobID)) {
-                            appDatabase.jobDao().updateJob(job.JobID, job.JobName, job.ClientName, job.CompletionDate)
+                            appDatabase.jobDao().updateJob(job.JobID, job.JobName, job.ClientName, job.CompletionDate, job.StatusID, job.HoldDate, job.HoldReason, job.OrderSort, job.Deleted)
                         } else {
-                            appDatabase.jobDao().insertJob(job.JobID, job.JobName, job.ClientName, job.CompletionDate)
+                            appDatabase.jobDao().insertJob(job.JobID, job.JobName, job.ClientName, job.CompletionDate, job.CreationDate, job.StatusID, job.HoldDate, job.HoldReason, job.OrderSort, job.Deleted)
                         }
                     }
                 }

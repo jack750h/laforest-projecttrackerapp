@@ -22,6 +22,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.google.gson.JsonParseException
 import android.accounts.NetworkErrorException
+import com.laforest.projecttracker.common.DeviceInfoUtil
+import retrofit2.Response
 
 lateinit var dashDao: DashDao
 lateinit var jobDao: JobDao
@@ -57,50 +59,78 @@ class MainActivity : AppCompatActivity() {
     }
 
     private suspend fun getAllJobsFromAPI() {
-        withContext(Dispatchers.IO) {
-            try {
-                val response = RetrofitClient.apiService.getJobs()
-                if (response.isSuccessful) {
-                    val responseBody = response.body()
-                    when {
-                        // If we got a list successfully
-                        responseBody != null -> {
-                            responseBody.forEach { job ->
-                                jobDao.insertJob(
-                                    job.JobID,
-                                    job.JobName,
-                                    job.ClientName,
-                                    job.CompletionDate
-                                )
-                            }
-                            withContext(Dispatchers.Main) {
-                                showToast("Successfully synced ${responseBody.size} jobs")
-                            }
-                        }
-                        // If response body is null
-                        else -> {
-                            throw Exception("Empty response from server")
-                        }
-                    }
-                } else {
-                    // Handle non-200 responses
-                    when (response.code()) {
-                        404 -> throw Exception("Jobs not found")
-                        500 -> throw Exception("Server error")
-                        else -> throw Exception("API call failed: ${response.code()} - ${response.message()}")
+        try {
+            val jobs = fetchJobsFromAPI()
+            if (jobs.isNotEmpty()) {
+                //jobDao.insertJobs(jobs) // Use batch insert if supported, otherwise loop
+                jobs.forEach { job ->
+                    if (jobDao.jobExists(job.JobID)) {
+                        jobDao.updateJob(
+                            job.JobID,
+                            job.JobName,
+                            job.ClientName,
+                            job.CompletionDate,
+                            job.StatusID,
+                            job.HoldDate,
+                            job.HoldReason,
+                            job.OrderSort,
+                            job.Deleted
+                        )
+                    } else {
+                        jobDao.insertJob(
+                            job.JobID,
+                            job.JobName,
+                            job.ClientName,
+                            job.CompletionDate,
+                            job.CreationDate,
+                            job.StatusID,
+                            job.HoldDate,
+                            job.HoldReason,
+                            job.OrderSort,
+                            job.Deleted
+                        )
                     }
                 }
-            } catch (e: Exception) {
+
                 withContext(Dispatchers.Main) {
-                    val errorMessage = when (e) {
-                        is JsonParseException -> "Invalid data format from server"
-                        is NetworkErrorException -> "Network connection error"
-                        else -> "Failed to sync jobs: ${e.localizedMessage}"
-                    }
-                    showError(errorMessage)
+                    showToast("Successfully synced ${jobs.size} jobs")
                 }
             }
+        } catch (e: Exception) {
+            withContext(Dispatchers.Main) {
+                handleJobSyncError(e)
+            }
         }
+    }
+
+    private suspend fun fetchJobsFromAPI(): List<Job> {
+        return withContext(Dispatchers.IO) {
+            val response = RetrofitClient.apiService.getJobs()
+            val rawJson = response.errorBody()?.string() ?: response.body().toString()
+            println("fetch jobs response: $rawJson")
+
+            if (!response.isSuccessful) {
+                throw handleAPIError(response)
+            }
+            response.body() ?: throw Exception("Empty response from server")
+        }
+    }
+
+    private fun handleAPIError(response: Response<List<Job>>): Exception {
+        return when (response.code()) {
+            404 -> Exception("Jobs not found")
+            500 -> Exception("Server error")
+            else -> Exception("API call failed: ${response.code()} - ${response.message()}")
+        }
+    }
+
+    private fun handleJobSyncError(e: Exception) {
+        val errorMessage = when (e) {
+            is JsonParseException -> "Invalid data format from server"
+            is NetworkErrorException -> "Network connection error"
+            else -> "Failed to sync jobs: ${e.localizedMessage}"
+        }
+        showError(errorMessage)
     }
 
     private fun showError(message: String) {
@@ -126,7 +156,37 @@ class MainActivity : AppCompatActivity() {
             stageDao = appDatabase.stageDao()
             scansDao = appDatabase.scansDao()
         }
+        getDeviceInfo()
         syncApp()
+
+    }
+
+    private fun getDeviceInfo() {
+        val deviceInfo = DeviceInfoUtil(this)
+
+        val info = """
+            ${deviceInfo.getBasicDeviceInfo()}
+            
+            ${deviceInfo.getCPUInfo()}
+            CPU Cores: ${deviceInfo.getNumberOfCores()}
+            CPU Frequency: ${deviceInfo.getCPUFrequency()}
+            
+            RAM: ${deviceInfo.getTotalRAM()} GB
+            Storage: ${deviceInfo.getTotalStorage()} GB
+            
+            Screen: ${deviceInfo.getScreenResolution()}
+            GPU: ${deviceInfo.getGPUInfo()}
+            
+            MAC Address: ${deviceInfo.getMacAddress()}
+            IP Address: ${deviceInfo.getIPAddress()}
+            
+            ${deviceInfo.getSensorList()}
+            
+            ${deviceInfo.getBatteryInfo()}
+            
+            Number of Cameras: ${deviceInfo.getNumberOfCameras()}
+        """.trimIndent()
+        println("DEVICE INFO: $info")
     }
 
     //btnIn_Scan
