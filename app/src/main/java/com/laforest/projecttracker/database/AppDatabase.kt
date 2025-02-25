@@ -5,10 +5,12 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import com.laforest.projecttracker.dao.DashDao
+import com.laforest.projecttracker.dao.DeviceDao
 import com.laforest.projecttracker.dao.JobDao
 import com.laforest.projecttracker.dao.ScanDao
 import com.laforest.projecttracker.dao.StageDao
 import com.laforest.projecttracker.entity.Dash
+import com.laforest.projecttracker.entity.Devices
 import com.laforest.projecttracker.entity.Job
 import com.laforest.projecttracker.entity.Stage
 import com.laforest.projecttracker.entity.Scans
@@ -18,7 +20,8 @@ import com.laforest.projecttracker.entity.Scans
         Dash::class,
         Job::class,
         Stage::class,
-        Scans::class
+        Scans::class,
+        Devices::class
     ],
     version = 1,
     exportSchema = false
@@ -28,6 +31,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun jobDao(): JobDao
     abstract fun stageDao(): StageDao
     abstract fun scansDao(): ScanDao
+    abstract fun deviceDao(): DeviceDao
 
     companion object {
         @Volatile

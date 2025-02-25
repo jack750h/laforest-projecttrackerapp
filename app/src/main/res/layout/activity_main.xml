@@ -13,7 +13,7 @@
         android:layout_height="64dp"
         android:layout_marginTop="156dp"
         android:ems="10"
-        android:hint="Card Number..."
+        android:hint="Card Number"
         android:inputType="text"
         android:text=""
         android:textAlignment="center"
@@ -55,7 +55,7 @@
         app:layout_constraintVertical_bias="0.548" />
 
     <Button
-        android:id="@+id/btnIn_Scan"
+        android:id="@+id/btnInScan"
         android:layout_width="135dp"
         android:layout_height="95dp"
         android:layout_marginBottom="116dp"
@@ -86,12 +86,19 @@
         android:id="@+id/txtBoxMsg"
         android:layout_width="341dp"
         android:layout_height="49dp"
-        android:text="Error Message Box"
-        android:textAlignment="textStart"
+        android:textAlignment="center"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/btnIn_Scan"
+        app:layout_constraintTop_toBottomOf="@+id/btnInScan"
         app:layout_constraintVertical_bias="0.166" />
+
+<!--    <androidx.fragment.app.FragmentContainerView-->
+<!--        android:id="@+id/nav_host_fragment"-->
+<!--        android:name="androidx.navigation.fragment.NavHostFragment"-->
+<!--        android:layout_width="match_parent"-->
+<!--        android:layout_height="match_parent"-->
+<!--        app:navGraph="@navigation/nav_graph"-->
+<!--        />-->
 
 </androidx.constraintlayout.widget.ConstraintLayout>

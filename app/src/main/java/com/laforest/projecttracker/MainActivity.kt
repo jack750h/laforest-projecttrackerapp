@@ -2,11 +2,8 @@ package com.laforest.projecttracker
 import android.content.Intent
 import android.widget.Toast
 import android.os.Bundle
-import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.lifecycleScope
 import androidx.room.Room
 import com.laforest.projecttracker.api_classes.RetrofitClient
@@ -22,17 +19,59 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.google.gson.JsonParseException
 import android.accounts.NetworkErrorException
+import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.view.LayoutInflater
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.navigation.findNavController
+import com.laforest.projecttracker.api_classes.APIClient
 import com.laforest.projecttracker.common.DeviceInfoUtil
-import retrofit2.Response
+import com.laforest.projecttracker.dao.DeviceDao
+import com.laforest.projecttracker.fragments.DevicePinCode
+import com.laforest.projecttracker.listeners.AppListeners
+import androidx.navigation.findNavController
+import androidx.navigation.fragment.NavHostFragment
+import com.honeywell.aidc.AidcManager
+import com.honeywell.aidc.BarcodeFailureEvent
+import com.honeywell.aidc.BarcodeReadEvent
+import com.honeywell.aidc.BarcodeReader
+import com.honeywell.aidc.BarcodeReader.BarcodeListener
+import java.lang.Compiler.enable
 
-lateinit var dashDao: DashDao
-lateinit var jobDao: JobDao
-lateinit var stageDao: StageDao
-lateinit var scansDao: ScanDao
 
-class MainActivity : AppCompatActivity() {
+
+class MainActivity : AppCompatActivity(), AppListeners, BarcodeListener  {
     private lateinit var binding: ActivityMainBinding
+    private lateinit var projectAppTextview: TextView
 
+    private val requiredTaps = 4 // Number of taps needed
+    private var tapCount = 0 // Current tap count
+    private val resetDelay: Long = 2000 // Reset after 2 seconds of inactivity
+    private val handler = Handler(Looper.getMainLooper())
+
+    private var apiClient = APIClient(ProjectTracker.database)
+
+    //Barcode scanner
+    private var barcodeReader: BarcodeReader? = null
+    private var aidcManager: AidcManager? = null
+
+    private val barcodeReceiver: BroadcastReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (intent.action == "com.honeywell.decode.intent.action.EDIT_DATA") {
+                val scannedData = intent.getStringExtra("data")
+                println("MainActivity Scanned Data: $scannedData")
+                binding.txtCard.setText(scannedData)
+            }
+        }
+    }
+
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -40,97 +79,75 @@ class MainActivity : AppCompatActivity() {
         setContentView(view)
         setupClickListeners()
         lifecycleScope.launch {
-            initDatabase()
+            //apiClient.initDatabase(applicationContext)
+            syncApp()
         }
 
-        val db = Room.databaseBuilder(
-            applicationContext,
-            AppDatabase::class.java,
-            "app_database"
-        ).fallbackToDestructiveMigration().build()
+        projectAppTextview = findViewById(R.id.textView)
+        projectAppTextview.setOnClickListener { registerTap() }
 
-        jobDao = db.jobDao()
+        // Initialize the Honeywell scanner
+        AidcManager.create(this) { manager ->
+            aidcManager = manager
+            barcodeReader = manager.createBarcodeReader()
+
+            barcodeReader?.apply {
+                addBarcodeListener(this@MainActivity)
+                enable()
+            }
+        }
+
+        // Register the BroadcastReceiver when the activity starts
+        val filter = IntentFilter("com.honeywell.decode.intent.action.EDIT_DATA")
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) { // Android 14+
+            ContextCompat.registerReceiver(
+                this,
+                barcodeReceiver,
+                filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+        } else {
+            registerReceiver(barcodeReceiver, filter)
+        }
     }
 
     private suspend fun syncApp()
     {
         getAllJobsFromAPI()
-
+        getAllDevices()
     }
 
     private suspend fun getAllJobsFromAPI() {
         try {
-            val jobs = fetchJobsFromAPI()
-            if (jobs.isNotEmpty()) {
-                //jobDao.insertJobs(jobs) // Use batch insert if supported, otherwise loop
-                jobs.forEach { job ->
-                    if (jobDao.jobExists(job.JobID)) {
-                        jobDao.updateJob(
-                            job.JobID,
-                            job.JobName,
-                            job.ClientName,
-                            job.CompletionDate,
-                            job.StatusID,
-                            job.HoldDate,
-                            job.HoldReason,
-                            job.OrderSort,
-                            job.Deleted
-                        )
-                    } else {
-                        jobDao.insertJob(
-                            job.JobID,
-                            job.JobName,
-                            job.ClientName,
-                            job.CompletionDate,
-                            job.CreationDate,
-                            job.StatusID,
-                            job.HoldDate,
-                            job.HoldReason,
-                            job.OrderSort,
-                            job.Deleted
-                        )
-                    }
-                }
+            val jobs = apiClient.fetchJobsFromAPI()  // Fetch jobs using the refactored function
 
+            if (jobs.isNotEmpty()) {
                 withContext(Dispatchers.Main) {
-                    showToast("Successfully synced ${jobs.size} jobs")
+                    //showToast("Successfully synced ${jobs.size} jobs")
                 }
             }
         } catch (e: Exception) {
             withContext(Dispatchers.Main) {
-                handleJobSyncError(e)
+                showError(apiClient.handleSyncError(e))
             }
         }
     }
 
-    private suspend fun fetchJobsFromAPI(): List<Job> {
-        return withContext(Dispatchers.IO) {
-            val response = RetrofitClient.apiService.getJobs()
-            val rawJson = response.errorBody()?.string() ?: response.body().toString()
-            println("fetch jobs response: $rawJson")
+    private suspend fun getAllDevices() {
+        try {
+            val devices = apiClient.fetchDevicesFromAPI()  // Fetch devices using the refactored function
 
-            if (!response.isSuccessful) {
-                throw handleAPIError(response)
+            if (devices.isNotEmpty()) {
+                withContext(Dispatchers.Main) {
+                    //showToast("Successfully synced ${devices.size} devices")
+                }
             }
-            response.body() ?: throw Exception("Empty response from server")
+        } catch (e: Exception) {
+            withContext(Dispatchers.Main) {
+                showError(apiClient.handleSyncError(e))
+            }
         }
-    }
-
-    private fun handleAPIError(response: Response<List<Job>>): Exception {
-        return when (response.code()) {
-            404 -> Exception("Jobs not found")
-            500 -> Exception("Server error")
-            else -> Exception("API call failed: ${response.code()} - ${response.message()}")
-        }
-    }
-
-    private fun handleJobSyncError(e: Exception) {
-        val errorMessage = when (e) {
-            is JsonParseException -> "Invalid data format from server"
-            is NetworkErrorException -> "Network connection error"
-            else -> "Failed to sync jobs: ${e.localizedMessage}"
-        }
-        showError(errorMessage)
     }
 
     private fun showError(message: String) {
@@ -143,50 +160,8 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private suspend fun initDatabase() {
-        withContext(Dispatchers.IO) {
-            val appDatabase = Room.databaseBuilder(
-                applicationContext,
-                AppDatabase::class.java,
-                "app_database"
-            ).fallbackToDestructiveMigration().build()
-
-            dashDao = appDatabase.dashDao()
-            jobDao = appDatabase.jobDao()
-            stageDao = appDatabase.stageDao()
-            scansDao = appDatabase.scansDao()
-        }
-        getDeviceInfo()
+    private suspend fun initDatabase(context: Context) {
         syncApp()
-
-    }
-
-    private fun getDeviceInfo() {
-        val deviceInfo = DeviceInfoUtil(this)
-
-        val info = """
-            ${deviceInfo.getBasicDeviceInfo()}
-            
-            ${deviceInfo.getCPUInfo()}
-            CPU Cores: ${deviceInfo.getNumberOfCores()}
-            CPU Frequency: ${deviceInfo.getCPUFrequency()}
-            
-            RAM: ${deviceInfo.getTotalRAM()} GB
-            Storage: ${deviceInfo.getTotalStorage()} GB
-            
-            Screen: ${deviceInfo.getScreenResolution()}
-            GPU: ${deviceInfo.getGPUInfo()}
-            
-            MAC Address: ${deviceInfo.getMacAddress()}
-            IP Address: ${deviceInfo.getIPAddress()}
-            
-            ${deviceInfo.getSensorList()}
-            
-            ${deviceInfo.getBatteryInfo()}
-            
-            Number of Cameras: ${deviceInfo.getNumberOfCameras()}
-        """.trimIndent()
-        println("DEVICE INFO: $info")
     }
 
     //btnIn_Scan
@@ -194,16 +169,13 @@ class MainActivity : AppCompatActivity() {
     private fun setupClickListeners() {
         // Employee IN Btn
         binding.btnInScan.setOnClickListener {
-            val cardNo = binding.txtCard.toString().trim()
-            if (cardNo.isNotEmpty())
-            {
-                val intent = Intent(this, MainActivityJobSelect::class.java)
-                // If you need to pass the card number to the next activity
-                intent.putExtra("cardNo", cardNo)
-                startActivity(intent)
-            }
-            else
-            {
+            val cardNo = binding.txtCard.text?.toString()?.trim().orEmpty()
+
+            if (cardNo.isNotEmpty()) {
+                startActivity(Intent(this, MainActivityJobSelect::class.java).apply {
+                    putExtra("cardNo", cardNo)
+                })
+            } else {
                 showToast("Please Scan Your Card First")
             }
         }
@@ -219,6 +191,59 @@ class MainActivity : AppCompatActivity() {
             .setMessage(message)
             .setPositiveButton("OK", null)
             .show()
+    }
+
+    private fun registerTap() {
+        tapCount++
+
+        // Reset counter if user is inactive for too long
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({ tapCount = 0 }, resetDelay)
+
+        if (tapCount == requiredTaps) {
+            tapCount = 0 // Reset counter
+            showPinDialog()
+        }
+    }
+
+    private fun showPinDialog() {
+        val dialogFragment = DevicePinCode()
+        dialogFragment.show(supportFragmentManager, "DevicePinCode")
+    }
+
+    //Listeners
+    // Handle success callback
+    override fun onPinSuccess() {
+        Toast.makeText(this, "PIN Verified Successfully!", Toast.LENGTH_SHORT).show()
+        showDeviceList()
+    }
+
+    fun showDeviceList() {
+
+        val intent = Intent(this, DeviceList::class.java)
+        startActivity(intent)
+    }
+
+    //Barcode Listeners
+
+    // Handle successful scan
+    override fun onBarcodeEvent(event: BarcodeReadEvent) {
+        runOnUiThread {
+            Toast.makeText(this, "Scanned: ${event.barcodeData}", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    // Handle scan failure
+    override fun onFailureEvent(event: BarcodeFailureEvent) {
+        runOnUiThread {
+            Toast.makeText(this, "Scan failed!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onDestroy() {
+        barcodeReader?.release()
+        aidcManager?.close()
+        super.onDestroy()
     }
 
 }

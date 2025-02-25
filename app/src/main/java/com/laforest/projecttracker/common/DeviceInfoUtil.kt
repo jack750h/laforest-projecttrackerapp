@@ -1,6 +1,7 @@
 package com.laforest.projecttracker.common
 
 
+import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.Context
 import android.content.Intent
@@ -26,6 +27,7 @@ import java.net.NetworkInterface
 class DeviceInfoUtil(private val context: Context) {
 
     // Get Basic Device Info
+    @SuppressLint("HardwareIds")
     fun getBasicDeviceInfo(): String {
         return """
             Manufacturer: ${Build.MANUFACTURER}
@@ -34,6 +36,12 @@ class DeviceInfoUtil(private val context: Context) {
             SDK Version: ${Build.VERSION.SDK_INT}
             Android ID: ${Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)}
         """.trimIndent()
+    }
+
+    @SuppressLint("HardwareIds")
+    fun getAndroidID(context: Context): String {
+        val androidId = Settings.Secure.getString(context.contentResolver, Settings.Secure.ANDROID_ID)
+        return androidId.toString()
     }
 
     // Get CPU Info

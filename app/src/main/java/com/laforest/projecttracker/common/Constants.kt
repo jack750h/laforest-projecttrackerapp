@@ -1,0 +1,7 @@
+package com.laforest.projecttracker.common
+
+object Constants {
+    const val BASE_URL = "http://10.1.5.113:52134/" //"http://10.1.5.11/LaForestAPI/"
+    const val TIMEOUT_DURATION = 30L // seconds
+    const val DEFAULT_APP_PIN = "0000"
+}

@@ -25,4 +25,7 @@ interface JobDao {
 
     @Query("SELECT * FROM Job ORDER BY JobID DESC")
     suspend fun selectJobs(): List<Job>
+
+    @Query("SELECT * FROM Job")
+    suspend fun getAllJobs(): List<Job>
 }

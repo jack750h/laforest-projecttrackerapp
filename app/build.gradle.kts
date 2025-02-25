@@ -62,4 +62,7 @@ dependencies {
     implementation(libs.androidx.work.gcm)
     androidTestImplementation(libs.androidx.work.testing)
     implementation(libs.androidx.work.multiprocess)
+    implementation(libs.androidx.navigation.fragment.ktx)
+    implementation(libs.androidx.navigation.ui.ktx)
+    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
 }
