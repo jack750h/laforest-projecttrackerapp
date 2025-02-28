@@ -11,38 +11,41 @@ data class Scans(
     @SerializedName("ID")
     @ColumnInfo("ID")
     @PrimaryKey(autoGenerate = true)
-    val id: Int,
+    val id: Int = 0,
 
     @SerializedName("EmplNo")
     @ColumnInfo("EmplNo")
-    val emplNo: Int,
+    val EmplNo: Int,
 
     @SerializedName("CardNo")
     @ColumnInfo("CardNo")
-    val cardNo: Int,
+    val CardNo: Int,
 
     @SerializedName("JobNo")
     @ColumnInfo("JobNo")
-    val jobNo: Int,
+    val JobNo: Int,
 
     @SerializedName("DashNo")
     @ColumnInfo("DashNo")
-    val dashNo: Int,
+    val DashNo: Int,
 
     @SerializedName("StageNo")
     @ColumnInfo("StageNo")
-    val stageNumber: Int,
+    val StageNo: Int,
 
     @SerializedName("Status")
     @ColumnInfo("Status")
-    val status: String,
+    val Status: String,
 
     @SerializedName("RecDateTime")
     @ColumnInfo("RecDateTime")
-    val recDateTime: String,
+    val RecDateTime: String,
 
-    @SerializedName("State")
-    @ColumnInfo("State")
-    val state: Int,
+    @SerializedName("DeviceID")
+    @ColumnInfo("DeviceID")
+    val DeviceID: Int,
 
+    @SerializedName("SyncStatus")
+    @ColumnInfo("SyncStatus")
+    val SyncStatus: Int,
 )

@@ -26,5 +26,9 @@ data class Dash(
 
     @SerializedName("CompletionDate")
     @ColumnInfo("CompletionDate")
-    val completionDate: String
+    val completionDate: String,
+
+    @SerializedName("StatusID")
+    @ColumnInfo("StatusID")
+    val status: Int,
 )

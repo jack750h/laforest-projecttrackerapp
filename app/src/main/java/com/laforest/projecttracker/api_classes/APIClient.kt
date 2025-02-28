@@ -1,55 +1,28 @@
 package com.laforest.projecttracker.api_classes
 
 import android.accounts.NetworkErrorException
-import android.content.Context
-import androidx.room.Room
 import com.google.gson.JsonParseException
 import com.laforest.projecttracker.adapters.NewDeviceRequest
+import com.laforest.projecttracker.adapters.ScanRequest
 import com.laforest.projecttracker.adapters.UpdateDeviceRequest
-import com.laforest.projecttracker.dao.DashDao
-import com.laforest.projecttracker.dao.DeviceDao
-import com.laforest.projecttracker.dao.JobDao
-import com.laforest.projecttracker.dao.ScanDao
-import com.laforest.projecttracker.dao.StageDao
 import com.laforest.projecttracker.database.AppDatabase
+import com.laforest.projecttracker.entity.Dash
 import com.laforest.projecttracker.entity.Devices
+import com.laforest.projecttracker.entity.Employee
 import com.laforest.projecttracker.entity.Job
+import com.laforest.projecttracker.entity.JobQueue
+import com.laforest.projecttracker.entity.Stage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 
-
 class APIClient(private val db: AppDatabase) {
 
     private val apiService = RetrofitClient.apiService
-//    private lateinit var dashDao: DashDao
-//    private lateinit var jobDao: JobDao
-//    private lateinit var stageDao: StageDao
-//    private lateinit var scansDao: ScanDao
-//    private lateinit var deviceDao: DeviceDao
-//    private lateinit var dbInstance: AppDatabase
 
     init {
         println("APIClient initialized")
-
-    }
-
-    suspend fun initDatabase(context: Context) {
-//        dbInstance = AppDatabase.getDatabase(context)
-//        withContext(Dispatchers.IO) {
-//            val appDatabase = Room.databaseBuilder(
-//                context,
-//                AppDatabase::class.java,
-//                "app_database"
-//            ).fallbackToDestructiveMigration().build()
-//
-//            dashDao = appDatabase.dashDao()
-//            jobDao = appDatabase.jobDao()
-//            stageDao = appDatabase.stageDao()
-//            scansDao = appDatabase.scansDao()
-//            deviceDao = appDatabase.deviceDao()
-//        }
 
     }
 
@@ -104,7 +77,7 @@ class APIClient(private val db: AppDatabase) {
 
             devices.forEach { device ->
                 if (db.deviceDao().deviceExist(device.id)) {
-                    db.deviceDao().updateDevice(device.DeviceSerialNo,device.IP)
+                    db.deviceDao().updateDevice(device.id, device.DeviceSerialNo,device.IP)
                 } else {
                     db.deviceDao().insertDevice(device.DeviceSerialNo, device.Name, device.IP)
                 }
@@ -114,6 +87,7 @@ class APIClient(private val db: AppDatabase) {
         }
     }
 
+    //create new Device
     suspend fun requestCreateNewDevice(name: String, serial: String, ip: String): Devices {
         return withContext(Dispatchers.IO) {
             val response = apiService.createNewDevice(NewDeviceRequest(name, serial, ip))
@@ -130,6 +104,7 @@ class APIClient(private val db: AppDatabase) {
         }
     }
 
+    //update existing device
     suspend fun requestUpdateDevice(id: Int, serial: String, ip: String): Devices {
         return withContext(Dispatchers.IO) {
             val response = apiService.updateDevice(UpdateDeviceRequest(id, serial, ip))
@@ -141,11 +116,169 @@ class APIClient(private val db: AppDatabase) {
 
             // Parse JSON response
             val device = response.body() ?: throw Exception("Empty response from server")
-            db.deviceDao().updateDevice(device.DeviceSerialNo,device.IP)
+            db.deviceDao().updateDevice(device.id, device.DeviceSerialNo,device.IP)
             return@withContext device
         }
     }
 
+    //fetch Dashes
+    suspend fun fetchDashesFromAPI(): List<Dash> {
+        return withContext(Dispatchers.IO) {
+            val response = apiService.getDashes()
+            val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
+
+            println("fetch dashes response: $rawJson")
+
+            if (!response.isSuccessful) {
+                throw handleAPIError(rawJson.toString())
+            }
+
+            // Parse JSON response
+            val dashes = response.body() ?: throw Exception("Empty response from server")
+
+            dashes.forEach { dash ->
+                if (db.dashDao().dashExists(dash.dashId)) {
+                    db.dashDao().updateDash(
+                        dash.dashId, dash.jobId, dash.dashName, dash.description,dash.completionDate, dash.status)
+                } else {
+                    db.dashDao().insertDash(
+                        dash.dashId, dash.jobId, dash.dashName,dash.description, dash.completionDate, dash.status
+                    )
+                }
+            }
+            return@withContext dashes
+        }
+    }
+
+    //fetch stages
+    suspend fun fetchStagesFromAPI(): List<Stage> {
+        return withContext(Dispatchers.IO) {
+            val response = apiService.getStages()
+            val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
+
+            println("fetch stages response: $rawJson")
+
+            if (!response.isSuccessful) {
+                throw handleAPIError(rawJson.toString())
+            }
+            // Parse JSON response
+            val stages = response.body() ?: throw Exception("Empty response from server")
+            stages.forEach { stage ->
+                if (db.stageDao().stageExists(stage.stageId)) {
+                    db.stageDao().updateStage(
+                        stage.stageId,
+                        stage.dashId,
+                        stage.stageName,
+                        stage.description,
+                        stage.startDate,
+                        stage.completionDate,
+                        stage.status,
+                        stage.category)
+                } else {
+                    db.stageDao().insertStage(
+                        stage.stageId,
+                        stage.dashId,
+                        stage.stageName,
+                        stage.description,
+                        stage.startDate,
+                        stage.completionDate,
+                        stage.status,
+                        stage.category
+                    )
+                }
+            }
+            return@withContext stages
+        }
+    }
+
+    //fetch jobs
+    suspend fun fetchEmployeesFromAPI(): List<Employee> {
+        return withContext(Dispatchers.IO) {
+            val response = apiService.getAllEmployees()
+            val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
+
+            println("fetch employee response: $rawJson")
+
+            if (!response.isSuccessful) {
+                throw handleAPIError(rawJson.toString())
+            }
+
+            // Parse JSON response
+            val employees = response.body() ?: throw Exception("Empty response from server")
+
+            employees.forEach { employee ->
+                if (db.employeeDao().employeeExists(employee.employeeID)) {
+                    db.employeeDao().updateEmployee(
+                        employee.employeeID, employee.firstName, employee.lastName, employee.fullName,
+                        employee.cardNumber, employee.enabled
+                    )
+                } else {
+                    db.employeeDao().insertEmployee(
+                        employee.employeeID, employee.firstName, employee.lastName, employee.fullName,
+                        employee.cardNumber, employee.enabled
+                    )
+                }
+            }
+
+            return@withContext employees
+        }
+    }
+
+    //request to add new scan
+    suspend fun requestCreateScan(request: ScanRequest): Boolean {
+        return withContext(Dispatchers.IO) {
+            val response = apiService.syncNewScan(request)
+            val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
+            println("requestCreateScan  response: $rawJson")
+            if (!response.isSuccessful) {
+                throw handleAPIError(rawJson.toString())
+            }
+
+            // Parse JSON response properly
+            val jsonResponse = response.body() ?: throw Exception("Empty response from server")
+
+            // Check success field in JSON response
+            return@withContext jsonResponse.success
+        }
+    }
+
+    //fetch jobQueue
+    suspend fun fetchJobQueFromAPI(deviceId: Int): List<JobQueue> {
+        return withContext(Dispatchers.IO) {
+            val response = apiService.getJobQueue(deviceId)
+            val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
+
+            println("fetch job queues response: $rawJson")
+
+            if (!response.isSuccessful) {
+                throw handleAPIError(rawJson.toString())
+            }
+
+            // Parse JSON response
+            val jobQueues = response.body() ?: throw Exception("Empty response from server")
+
+            jobQueues.forEach { job ->
+                if (db.jobDao().jobQueExists(job.JobID, job.DashID, job.StageID)) {
+                    db.jobDao().updateJobQueue(
+                        job.JobID, job.JobName, job.JobOrder, job.DashName,
+                        job.StageName, job.DashID, job.StageID
+                    )
+                } else {
+                    db.jobDao().inserJobsQueue(
+                        job.JobID, job.JobName, job.JobOrder, job.DashID,
+                        job.DashName, job.DashOrder, job.StageID, job.StageName,
+                        job.Category
+                    )
+                }
+            }
+
+            return@withContext jobQueues
+        }
+
+        return emptyList()
+    }
+
+    //Handle API error
     private fun handleAPIError(responseJson: String): Exception {
         val response = JSONObject(responseJson)
         val code = response.optInt("code", -1)
@@ -158,7 +291,7 @@ class APIClient(private val db: AppDatabase) {
         }
     }
 
-
+  // handle sync error
     fun handleSyncError(e: Exception): String {
         val errorMessage = when (e) {
             is JsonParseException -> "Invalid data format from server"

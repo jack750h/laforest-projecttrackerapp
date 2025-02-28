@@ -1,8 +1,13 @@
 package com.laforest.projecttracker.dao
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
+import androidx.room.Insert
 import androidx.room.Query
+import com.google.gson.annotations.SerializedName
 import com.laforest.projecttracker.entity.Job
+import com.laforest.projecttracker.entity.JobQueue
+import com.laforest.projecttracker.entity.Scans
 
 @Dao
 interface JobDao {
@@ -28,4 +33,20 @@ interface JobDao {
 
     @Query("SELECT * FROM Job")
     suspend fun getAllJobs(): List<Job>
+
+    @Query("INSERT INTO JobQueue(JobID, JobName, JobOrder, DashID, DashName, DashOrder, StageID, StageName, Category) " +
+            "VALUES (:jobId, :jobName, :jobOrder, :dashID, :dashName, :dashOrder, :stageID, :stageName, :category)")
+    suspend fun inserJobsQueue(jobId: Int, jobName: String,
+                               jobOrder: Int, dashID: Int,
+                               dashName: String, dashOrder: Int,
+                               stageID: Int, stageName: String,
+                               category: Int)
+
+    @Query("UPDATE JobQueue SET JobName = :jobName, JobOrder = :jobOrder, DashName = :dashName, StageName = :stageName  " +
+            "WHERE JobID = :jobId AND DashID = :dashId AND StageID = :stageId")
+    suspend fun updateJobQueue(jobId: Int, jobName: String, jobOrder: Int, dashName: String, stageName: String,
+                               dashId: Int, stageId: Int)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM JobQueue WHERE JobID = :jobId AND DashID = :dashId AND StageID = :stageId)")
+    suspend fun jobQueExists(jobId: Int, dashId: Int, stageId: Int): Boolean
 }

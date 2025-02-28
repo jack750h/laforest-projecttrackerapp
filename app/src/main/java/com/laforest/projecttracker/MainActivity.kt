@@ -5,20 +5,10 @@ import android.os.Bundle
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import androidx.room.Room
-import com.laforest.projecttracker.api_classes.RetrofitClient
-import com.laforest.projecttracker.dao.DashDao
-import com.laforest.projecttracker.dao.JobDao
-import com.laforest.projecttracker.dao.ScanDao
-import com.laforest.projecttracker.dao.StageDao
-import com.laforest.projecttracker.database.AppDatabase
 import com.laforest.projecttracker.databinding.ActivityMainBinding
-import com.laforest.projecttracker.entity.Job
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.google.gson.JsonParseException
-import android.accounts.NetworkErrorException
 import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -26,24 +16,23 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
-import android.view.LayoutInflater
 import android.widget.TextView
+import androidx.activity.viewModels
 import androidx.core.content.ContextCompat
-import androidx.navigation.findNavController
 import com.laforest.projecttracker.api_classes.APIClient
 import com.laforest.projecttracker.common.DeviceInfoUtil
-import com.laforest.projecttracker.dao.DeviceDao
 import com.laforest.projecttracker.fragments.DevicePinCode
 import com.laforest.projecttracker.listeners.AppListeners
-import androidx.navigation.findNavController
-import androidx.navigation.fragment.NavHostFragment
 import com.honeywell.aidc.AidcManager
 import com.honeywell.aidc.BarcodeFailureEvent
 import com.honeywell.aidc.BarcodeReadEvent
 import com.honeywell.aidc.BarcodeReader
 import com.honeywell.aidc.BarcodeReader.BarcodeListener
+import com.laforest.projecttracker.entity.Devices
+import com.laforest.projecttracker.viewmodel.DevicesViewModel
 import java.lang.Compiler.enable
-
+import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import com.laforest.projecttracker.common.Constants.SCANNER_INTENT
 
 
 class MainActivity : AppCompatActivity(), AppListeners, BarcodeListener  {
@@ -55,21 +44,41 @@ class MainActivity : AppCompatActivity(), AppListeners, BarcodeListener  {
     private val resetDelay: Long = 2000 // Reset after 2 seconds of inactivity
     private val handler = Handler(Looper.getMainLooper())
 
-    private var apiClient = APIClient(ProjectTracker.database)
-
     //Barcode scanner
     private var barcodeReader: BarcodeReader? = null
     private var aidcManager: AidcManager? = null
 
+    private val deviceViewModel: DevicesViewModel by viewModels()
+    private var stationDevice: Devices? = null
+    private var stationName: String = ""
+    private lateinit var deviceInfo: DeviceInfoUtil
+
     private val barcodeReceiver: BroadcastReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (intent.action == "com.honeywell.decode.intent.action.EDIT_DATA") {
+            if (intent.action == SCANNER_INTENT) {
                 val scannedData = intent.getStringExtra("data")
                 println("MainActivity Scanned Data: $scannedData")
                 binding.txtCard.setText(scannedData)
             }
         }
     }
+
+    private val syncReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            println("✅ Local Broadcast Received!")
+            println("🔍 Intent Action: ${intent?.action}")
+
+            // Get extra data if available
+            val syncStatus = intent?.getStringExtra("device_sync")
+            println("📢 Sync Status: $syncStatus")
+
+            if (syncStatus.equals("Success")) {
+                updateScreen()
+            }
+
+        }
+    }
+
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -78,12 +87,9 @@ class MainActivity : AppCompatActivity(), AppListeners, BarcodeListener  {
         val view = binding.root
         setContentView(view)
         setupClickListeners()
-        lifecycleScope.launch {
-            //apiClient.initDatabase(applicationContext)
-            syncApp()
-        }
+        deviceInfo = DeviceInfoUtil(this)
 
-        projectAppTextview = findViewById(R.id.textView)
+        projectAppTextview = findViewById(R.id.txtStation)
         projectAppTextview.setOnClickListener { registerTap() }
 
         // Initialize the Honeywell scanner
@@ -97,8 +103,12 @@ class MainActivity : AppCompatActivity(), AppListeners, BarcodeListener  {
             }
         }
 
+        //local broadcast receiver
+        // Register receiver using LocalBroadcastManager
+        LocalBroadcastManager.getInstance(this).registerReceiver(syncReceiver, IntentFilter("DEVICES_SYNC_COMPLETED"))
+
         // Register the BroadcastReceiver when the activity starts
-        val filter = IntentFilter("com.honeywell.decode.intent.action.EDIT_DATA")
+        val filter = IntentFilter(SCANNER_INTENT)
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) { // Android 14+
             ContextCompat.registerReceiver(
@@ -112,56 +122,15 @@ class MainActivity : AppCompatActivity(), AppListeners, BarcodeListener  {
         }
     }
 
-    private suspend fun syncApp()
-    {
-        getAllJobsFromAPI()
-        getAllDevices()
-    }
-
-    private suspend fun getAllJobsFromAPI() {
-        try {
-            val jobs = apiClient.fetchJobsFromAPI()  // Fetch jobs using the refactored function
-
-            if (jobs.isNotEmpty()) {
-                withContext(Dispatchers.Main) {
-                    //showToast("Successfully synced ${jobs.size} jobs")
-                }
-            }
-        } catch (e: Exception) {
-            withContext(Dispatchers.Main) {
-                showError(apiClient.handleSyncError(e))
+    private fun updateScreen() {
+        val serial = deviceInfo.getAndroidID(applicationContext)
+        deviceViewModel.getDeviceBySerial(serial) { device ->
+            if (device != null) {
+                stationDevice = device
+                stationName = device.Name
+                binding.txtStation.text = device.Name
             }
         }
-    }
-
-    private suspend fun getAllDevices() {
-        try {
-            val devices = apiClient.fetchDevicesFromAPI()  // Fetch devices using the refactored function
-
-            if (devices.isNotEmpty()) {
-                withContext(Dispatchers.Main) {
-                    //showToast("Successfully synced ${devices.size} devices")
-                }
-            }
-        } catch (e: Exception) {
-            withContext(Dispatchers.Main) {
-                showError(apiClient.handleSyncError(e))
-            }
-        }
-    }
-
-    private fun showError(message: String) {
-        runOnUiThread {
-            AlertDialog.Builder(this)
-                .setTitle("Error")
-                .setMessage(message)
-                .setPositiveButton("OK", null)
-                .show()
-        }
-    }
-
-    private suspend fun initDatabase(context: Context) {
-        syncApp()
     }
 
     //btnIn_Scan
@@ -174,6 +143,7 @@ class MainActivity : AppCompatActivity(), AppListeners, BarcodeListener  {
             if (cardNo.isNotEmpty()) {
                 startActivity(Intent(this, MainActivityJobSelect::class.java).apply {
                     putExtra("cardNo", cardNo)
+                    putExtra("StationName", stationName)
                 })
             } else {
                 showToast("Please Scan Your Card First")
@@ -218,7 +188,7 @@ class MainActivity : AppCompatActivity(), AppListeners, BarcodeListener  {
         showDeviceList()
     }
 
-    fun showDeviceList() {
+    private fun showDeviceList() {
 
         val intent = Intent(this, DeviceList::class.java)
         startActivity(intent)
@@ -243,6 +213,7 @@ class MainActivity : AppCompatActivity(), AppListeners, BarcodeListener  {
     override fun onDestroy() {
         barcodeReader?.release()
         aidcManager?.close()
+        LocalBroadcastManager.getInstance(this).unregisterReceiver(syncReceiver)
         super.onDestroy()
     }
 

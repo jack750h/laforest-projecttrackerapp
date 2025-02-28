@@ -10,3 +10,10 @@ enum class JobStatus: Parcelable {
     OnHold,
     Completed
 }
+@Parcelize
+enum class ScanStatus: Parcelable {
+    In,
+    Out,
+    Done,
+    Switch
+}
