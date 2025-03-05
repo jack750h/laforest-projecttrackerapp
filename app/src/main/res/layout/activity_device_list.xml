@@ -19,10 +19,12 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <Button
-            android:id="@+id/btnAddDevice"
-            android:layout_width="120dp"
+            android:id="@+id/btnBack"
+            android:layout_width="80dp"
             android:layout_height="wrap_content"
-            android:text="Add Device" />
+            android:text="@string/back" />
+
+
 
         <View
             android:layout_width="0dp"
@@ -30,10 +32,17 @@
             android:layout_weight="1"/> <!-- Empty Space Between Buttons -->
 
         <Button
+            android:id="@+id/btnAddDevice"
+            android:layout_width="120dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="10dp"
+            android:text="@string/add_device" />
+
+        <Button
             android:id="@+id/btnRefresh"
             android:layout_width="100dp"
             android:layout_height="wrap_content"
-            android:text="Refresh" />
+            android:text="@string/refresh" />
     </LinearLayout>
 
 

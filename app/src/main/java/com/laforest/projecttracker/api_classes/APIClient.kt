@@ -2,15 +2,19 @@ package com.laforest.projecttracker.api_classes
 
 import android.accounts.NetworkErrorException
 import com.google.gson.JsonParseException
+import com.laforest.projecttracker.ProjectTracker
 import com.laforest.projecttracker.adapters.NewDeviceRequest
 import com.laforest.projecttracker.adapters.ScanRequest
 import com.laforest.projecttracker.adapters.UpdateDeviceRequest
+import com.laforest.projecttracker.common.AppConnectivity
+import com.laforest.projecttracker.common.Utils.localDateTimeToString
 import com.laforest.projecttracker.database.AppDatabase
 import com.laforest.projecttracker.entity.Dash
 import com.laforest.projecttracker.entity.Devices
 import com.laforest.projecttracker.entity.Employee
 import com.laforest.projecttracker.entity.Job
 import com.laforest.projecttracker.entity.JobQueue
+import com.laforest.projecttracker.entity.Scans
 import com.laforest.projecttracker.entity.Stage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -275,7 +279,33 @@ class APIClient(private val db: AppDatabase) {
             return@withContext jobQueues
         }
 
-        return emptyList()
+    }
+
+    suspend fun syncScanData() {
+        //sync to backend if there is connectivity
+        if (AppConnectivity.isOnline(ProjectTracker.instance.applicationContext)) {
+            val scans = db.scansDao().getUnSyncScans(0)
+            if (scans.isNotEmpty()) {
+                scans.forEach { scan ->
+                    val scanRequest = ScanRequest(
+                        scan.EmplNo,
+                        scan.CardNo,
+                        scan.JobNo,
+                        scan.DashNo,
+                        scan.StageNo,
+                        scan.Status,
+                        scan.RecDateTime,
+                        scan.DeviceID,
+                        scan.SyncStatus,
+                        scan.InCharge)
+                    val success = requestCreateScan(scanRequest)
+                    if (success) {
+                        db.scansDao().updateScan(scan.id.toLong(), 1)
+                    }
+                }
+            }
+        }
+
     }
 
     //Handle API error

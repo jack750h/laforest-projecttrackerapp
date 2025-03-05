@@ -14,7 +14,9 @@ import kotlinx.coroutines.withContext
 import android.content.SharedPreferences
 import android.content.Intent
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import com.laforest.projecttracker.common.BarcodeScannerHelper
 import com.laforest.projecttracker.common.DataSync
+import com.laforest.projecttracker.common.Utils
 
 class ProjectTracker: Application() {
 
@@ -40,6 +42,8 @@ class ProjectTracker: Application() {
     override fun onCreate() {
         super.onCreate()
         database = AppDatabase.getDatabase(this)
+        BarcodeScannerHelper.initialize(this)
+        Utils.init(this)
         instance = this
 
         if (isFirstLaunch()) {

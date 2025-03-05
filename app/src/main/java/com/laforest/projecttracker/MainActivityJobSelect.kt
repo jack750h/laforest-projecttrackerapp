@@ -10,13 +10,18 @@ import com.laforest.projecttracker.entity.Job
 import androidx.activity.viewModels
 import com.laforest.projecttracker.adapters.SpinnerAdapter
 import com.laforest.projecttracker.common.DeviceInfoUtil
+import com.laforest.projecttracker.common.Utils
 import com.laforest.projecttracker.entity.Dash
+import com.laforest.projecttracker.entity.ScanStatus
 import com.laforest.projecttracker.viewmodel.DashViewModel
 import com.laforest.projecttracker.viewmodel.DevicesViewModel
 import com.laforest.projecttracker.viewmodel.EmployeeViewModel
 import com.laforest.projecttracker.viewmodel.JobsViewModel
 import com.laforest.projecttracker.viewmodel.ScansViewModel
 import com.laforest.projecttracker.viewmodel.StageViewModel
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivityJobSelect : AppCompatActivity() {
     private lateinit var binding: ActivityMainJobSelectBinding
@@ -70,8 +75,26 @@ class MainActivityJobSelect : AppCompatActivity() {
         setupJobsDropdown()
 
         binding.btnIn.setOnClickListener {
-            //scanViewModel.saveScan("IN")
-            showJobDetails()
+            CoroutineScope(Dispatchers.Main).launch {
+                if (scanViewModel.scanExist(ScanStatus.IN.toString())) {
+                    showJobDetails()
+                } else {
+                    scanViewModel.saveScan(scanViewModel.cardNo,
+                        scanViewModel.employeeNo,
+                        scanViewModel.jobNo,
+                        scanViewModel.dashNo,
+                        scanViewModel.stageNo,
+                        ScanStatus.IN.toString(),
+                        scanViewModel.deviceID,
+                        inCharge = 1) { scan ->
+                        if (scan != null) {
+                            showJobDetails()
+                        } else {
+                            Utils.showToast(getString(R.string.something_went_wrong))
+                        }
+                    }
+                }
+            }
         }
 
         binding.btnOut.setOnClickListener {
@@ -153,11 +176,11 @@ class MainActivityJobSelect : AppCompatActivity() {
             putExtra("cardNo", scanViewModel.cardNo.toString())
             putExtra("StationName", scanViewModel.stationName)
             putExtra("deviceID", scanViewModel.deviceID)
-            putExtra("jobNo", scanViewModel.jobNo)
+            putExtra("jobNo", scanViewModel.jobNo.toString())
             putExtra("jobName", scanViewModel.jobName)
-            putExtra("dashNo", scanViewModel.dashNo)
+            putExtra("dashNo", scanViewModel.dashNo.toString())
             putExtra("dashName", scanViewModel.dashName)
-            putExtra("stageNo", scanViewModel.stageNo)
+            putExtra("stageNo", scanViewModel.stageNo.toString())
             putExtra("stageName", scanViewModel.stageName)
             putExtra("employeeNo", scanViewModel.employeeNo)
         })

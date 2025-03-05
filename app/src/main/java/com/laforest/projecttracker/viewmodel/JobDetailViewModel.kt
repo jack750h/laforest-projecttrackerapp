@@ -3,22 +3,20 @@ package com.laforest.projecttracker.viewmodel
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import com.laforest.projecttracker.adapters.ScanRequest
 import com.laforest.projecttracker.api_classes.APIClient
-import com.laforest.projecttracker.common.AppConnectivity
-import com.laforest.projecttracker.common.Utils.localDateTimeToString
 import com.laforest.projecttracker.database.AppDatabase
 import com.laforest.projecttracker.entity.Dash
 import com.laforest.projecttracker.entity.Job
+import com.laforest.projecttracker.entity.JobQueue
 
-import com.laforest.projecttracker.entity.Scans
 import com.laforest.projecttracker.entity.Stage
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
-import java.util.Date
 
 class JobDetailViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.getDatabase(application)
     private val scansDao = db.scansDao()
+    private val jobsDao = db.jobDao()
     private val app = application
     private var client = APIClient(db)
 
@@ -34,5 +32,11 @@ class JobDetailViewModel(application: Application) : AndroidViewModel(applicatio
     var employeeNo: Int = 0
     var stationName: String = ""
 
+    fun getAllJobQueue(callback: (List<JobQueue>) -> Unit) {
+        viewModelScope.launch {
+            val jobQueues = jobsDao.getAllJobsOrderedByJobOrder()
+            callback(jobQueues)
+        }
+    }
 
 }

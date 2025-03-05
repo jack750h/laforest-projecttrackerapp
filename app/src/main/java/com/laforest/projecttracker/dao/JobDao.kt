@@ -49,4 +49,8 @@ interface JobDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM JobQueue WHERE JobID = :jobId AND DashID = :dashId AND StageID = :stageId)")
     suspend fun jobQueExists(jobId: Int, dashId: Int, stageId: Int): Boolean
+
+    @Query("SELECT * FROM JobQueue ORDER BY JobOrder")
+    suspend fun getAllJobsOrderedByJobOrder(): List<JobQueue>
+
 }

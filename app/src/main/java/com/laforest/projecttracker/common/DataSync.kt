@@ -49,6 +49,9 @@ object DataSync {
                 //Sync employees
                 apiClient.fetchEmployeesFromAPI()
 
+                //Sync scan Data
+                apiClient.syncScanData()
+
                 withContext(Dispatchers.Main) {
                     Toast.makeText(ProjectTracker.instance.applicationContext, "Sync completed successfully", Toast.LENGTH_SHORT).show()
                     if (devices.isNotEmpty()) {
@@ -64,5 +67,9 @@ object DataSync {
                 }
             }
         }
+    }
+
+    suspend fun syncScans() {
+        apiClient.syncScanData()
     }
 }

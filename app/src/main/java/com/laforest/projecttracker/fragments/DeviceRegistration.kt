@@ -68,10 +68,10 @@ class DeviceRegistration: DialogFragment(){
 
         progressBar.visibility = View.GONE
 
-        var titleView =  dialogView.findViewById<TextView>(R.id.txtViewTitle)
-        var name = dialogView.findViewById<TextInputEditText>(R.id.txtName)
-        var serial = dialogView.findViewById<TextInputEditText>(R.id.txtSerial)
-        var ipaddress = dialogView.findViewById<TextInputEditText>(R.id.txtIPaddress)
+        val titleView =  dialogView.findViewById<TextView>(R.id.txtViewTitle)
+        val name = dialogView.findViewById<TextInputEditText>(R.id.txtName)
+        val serial = dialogView.findViewById<TextInputEditText>(R.id.txtSerial)
+        val ipaddress = dialogView.findViewById<TextInputEditText>(R.id.txtIPaddress)
 
         serial.setText(serialarg)
         ipaddress.setText(iparg)

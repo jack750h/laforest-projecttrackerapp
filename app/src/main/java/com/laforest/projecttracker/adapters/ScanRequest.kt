@@ -7,7 +7,8 @@ data class ScanRequest (val EmplNo: Int,
                         val Status: String,
                         val RecDateTime: String,
                         val DeviceID: Int,
-                        val SyncStatus: Int) //for internal app usage
+                        val SyncStatus: Int,
+                        val InCharge: Int) //for internal app usage
 
 data class ScanResponse(
     val success: Boolean,

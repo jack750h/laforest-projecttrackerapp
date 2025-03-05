@@ -35,7 +35,7 @@ data class Scans(
 
     @SerializedName("Status")
     @ColumnInfo("Status")
-    val Status: String,
+    var Status: String,
 
     @SerializedName("RecDateTime")
     @ColumnInfo("RecDateTime")
@@ -48,4 +48,9 @@ data class Scans(
     @SerializedName("SyncStatus")
     @ColumnInfo("SyncStatus")
     val SyncStatus: Int,
+
+    @SerializedName("InCharge")
+    @ColumnInfo("InCharge")
+    val InCharge: Int,
+
 )

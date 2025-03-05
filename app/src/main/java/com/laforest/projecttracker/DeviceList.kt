@@ -66,6 +66,10 @@ class DeviceList : AppCompatActivity(), AppListeners {
     }
 
     private fun setupClickListeners() {
+        binding.btnBack.setOnClickListener {
+            finish()
+        }
+
         binding.btnAddDevice.setOnClickListener{
             val dialogFragment = DeviceRegistration.newInstance("Add New Device", false,
                  -1, "", deviceInfo.getAndroidID(applicationContext),
@@ -154,7 +158,7 @@ class DeviceList : AppCompatActivity(), AppListeners {
         tableLayout.addView(row)
     }
 
-    fun refreshTableLayout(tableLayout: TableLayout, dataList: List<Devices>) {
+    private fun refreshTableLayout(tableLayout: TableLayout, dataList: List<Devices>) {
         tableLayout.removeAllViews() // Remove old rows
         addTableHeader()
 

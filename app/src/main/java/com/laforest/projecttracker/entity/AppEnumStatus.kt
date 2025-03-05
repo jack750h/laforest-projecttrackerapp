@@ -12,8 +12,8 @@ enum class JobStatus: Parcelable {
 }
 @Parcelize
 enum class ScanStatus: Parcelable {
-    In,
-    Out,
-    Done,
-    Switch
+    IN,
+    OUT,
+    DONE,
+    SWITCH
 }

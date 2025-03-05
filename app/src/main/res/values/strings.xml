@@ -1,10 +1,15 @@
 <resources>
-    <string name="app_name">ProjectTracker</string>
+    <string name="app_name">LaForest</string>
     <string name="select_a_job">Select A Job</string>
     <string name="select_a_dash">Select A Dash</string>
     <string name="select_a_stage">Select A Stage</string>
     <string name="scan_or_enter">Enter your ID# or Scan your card</string>
+    <string name="enter_number">Enter your ID#:</string>
+    <string name="enter_number_error">Please enter your ID#</string>
+    <string name="enter_number_both_error">Both card number should not be empty.</string>
     <string name="station_name">Project Tracker</string>
+    <string name="employee_not_found">The employee associated with the provided card number could not be found.</string>
+    <string name="user_not_found">The provided card number %s could not be found.</string>
     <string name="start_job">IN</string>
     <string name="start_out">OUT</string>
     <string name="start_done">DONE</string>
@@ -15,11 +20,31 @@
     <string name="jobStage">Stage:</string>
     <string name="switchUser">Switch User</string>
     <string name="login">Sign In</string>
+    <string name="logout">Sign Out</string>
+    <string name="cancel">Cancel</string>
+    <string name="submit">Submit</string>
+    <string name="actions">Actions</string>
+    <string name="actionSelect">Select your actions:</string>
+    <string name="userIdSwitch">Enter the user to switch:</string>
     <string name="card_number">Card Number</string>
+    <string name="person_in_charge">In Charge: </string>
+    <string name="record_check">You have already %s for this job.</string>
+    <string name="record_add">You have %s for this job.</string>
+    <string name="confirmation">Confirmation</string>
+    <string name="confirmation_job">All users working on this job will be marked as %s. Are you sure you want to proceed? </string>
+    <string name="user_not_sign_in">No user sign-in was found for this job.</string>
+    <string name="something_went_wrong">Oops! Something went wrong. Please try again in a moment.</string>
+    <string name="switch_error">Only the person in charge can switch to another user.</string>
+    <string name="yes">Yes</string>
+    <string name="no">No</string>
+    <string name="add_device">Add Device</string>
+    <string name="refresh">Refresh</string>
     <!-- Strings used for fragments for navigation -->
 
     <string name="next">Next</string>
     <string name="previous">Previous</string>
+    <string name="multiple_user_out">Multiple user working here. \nPlease select the user to logout.</string>
+    <string name="multiple_user_done">Multiple user working here. \nPlease select the user that has been done working.</string>
 
 
 </resources>

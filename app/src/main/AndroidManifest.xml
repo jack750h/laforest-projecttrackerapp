@@ -27,12 +27,8 @@
         <activity
             android:name=".JobDetailActivity"
             android:exported="false"
+            android:screenOrientation="sensorLandscape"
             android:theme="@style/Theme.ProjectTracker" />
-        <!-- <receiver android:name=".listeners.BarcodeReceiver" -->
-        <!-- android:exported="false"> -->
-        <!-- <intent-filter> -->
-        <!-- <action android:name="com.honeywell.decode.intent.action.EDIT_DATA"/> -->
-        <!-- </intent-filter> -->
         <!-- </receiver> -->
         <activity
             android:name=".DeviceList"
