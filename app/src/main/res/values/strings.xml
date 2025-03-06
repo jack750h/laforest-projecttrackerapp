@@ -35,6 +35,7 @@
     <string name="user_not_sign_in">No user sign-in was found for this job.</string>
     <string name="something_went_wrong">Oops! Something went wrong. Please try again in a moment.</string>
     <string name="switch_error">Only the person in charge can switch to another user.</string>
+    <string name="switch_error_same_user">Cannot switch to the same user.</string>
     <string name="yes">Yes</string>
     <string name="no">No</string>
     <string name="add_device">Add Device</string>

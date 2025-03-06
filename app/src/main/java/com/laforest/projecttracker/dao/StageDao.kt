@@ -2,7 +2,6 @@ package com.laforest.projecttracker.dao
 
 import androidx.room.Dao
 import androidx.room.Query
-import com.laforest.projecttracker.entity.Dash
 import com.laforest.projecttracker.entity.Stage
 
 @Dao

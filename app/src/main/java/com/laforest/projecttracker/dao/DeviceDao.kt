@@ -3,7 +3,6 @@ package com.laforest.projecttracker.dao
 import androidx.room.Dao
 import androidx.room.Query
 import com.laforest.projecttracker.entity.Devices
-import com.laforest.projecttracker.entity.Job
 import kotlinx.coroutines.flow.Flow
 
 @Dao

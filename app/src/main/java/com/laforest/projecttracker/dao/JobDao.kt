@@ -2,12 +2,9 @@ package com.laforest.projecttracker.dao
 
 import androidx.room.ColumnInfo
 import androidx.room.Dao
-import androidx.room.Insert
 import androidx.room.Query
-import com.google.gson.annotations.SerializedName
 import com.laforest.projecttracker.entity.Job
 import com.laforest.projecttracker.entity.JobQueue
-import com.laforest.projecttracker.entity.Scans
 
 @Dao
 interface JobDao {

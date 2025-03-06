@@ -2,22 +2,17 @@ package com.laforest.projecttracker
 
 import android.graphics.Color
 import android.os.Bundle
-import android.view.LayoutInflater
 import androidx.appcompat.app.AppCompatActivity
 import android.view.ViewGroup
 import android.widget.Button
-import android.widget.LinearLayout
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
-import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import com.laforest.projecttracker.api_classes.APIClient
 import com.laforest.projecttracker.common.DeviceInfoUtil
 import com.laforest.projecttracker.databinding.ActivityDeviceListBinding
 import com.laforest.projecttracker.entity.Devices
-import com.laforest.projecttracker.fragments.DevicePinCode
 import com.laforest.projecttracker.fragments.DeviceRegistration
 import com.laforest.projecttracker.listeners.AppListeners
 import kotlinx.coroutines.CoroutineScope

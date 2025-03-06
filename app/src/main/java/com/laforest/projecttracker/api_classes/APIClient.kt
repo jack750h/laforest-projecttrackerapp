@@ -7,14 +7,12 @@ import com.laforest.projecttracker.adapters.NewDeviceRequest
 import com.laforest.projecttracker.adapters.ScanRequest
 import com.laforest.projecttracker.adapters.UpdateDeviceRequest
 import com.laforest.projecttracker.common.AppConnectivity
-import com.laforest.projecttracker.common.Utils.localDateTimeToString
 import com.laforest.projecttracker.database.AppDatabase
 import com.laforest.projecttracker.entity.Dash
 import com.laforest.projecttracker.entity.Devices
 import com.laforest.projecttracker.entity.Employee
 import com.laforest.projecttracker.entity.Job
 import com.laforest.projecttracker.entity.JobQueue
-import com.laforest.projecttracker.entity.Scans
 import com.laforest.projecttracker.entity.Stage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -233,7 +231,7 @@ class APIClient(private val db: AppDatabase) {
         return withContext(Dispatchers.IO) {
             val response = apiService.syncNewScan(request)
             val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
-            println("requestCreateScan  response: $rawJson")
+            println("requestCreateScan  request: $request response: $rawJson")
             if (!response.isSuccessful) {
                 throw handleAPIError(rawJson.toString())
             }
@@ -278,7 +276,6 @@ class APIClient(private val db: AppDatabase) {
 
             return@withContext jobQueues
         }
-
     }
 
     suspend fun syncScanData() {

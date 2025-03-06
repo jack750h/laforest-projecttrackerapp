@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "263185360739",
+    "project_id": "laforest-5adb9",
+    "storage_bucket": "laforest-5adb9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:263185360739:android:4305b92ba3f2ce6d0c5556",
+        "android_client_info": {
+          "package_name": "com.laforest.projecttracker"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC4TvBfSw738kNsTOWir_TtJebVWr3KGNc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

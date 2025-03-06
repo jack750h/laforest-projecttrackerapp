@@ -10,7 +10,6 @@ import com.laforest.projecttracker.entity.Job
 import com.laforest.projecttracker.entity.JobQueue
 
 import com.laforest.projecttracker.entity.Stage
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
 
 class JobDetailViewModel(application: Application) : AndroidViewModel(application) {

@@ -1,19 +1,15 @@
 package com.laforest.projecttracker
 
-import android.annotation.SuppressLint
 import android.app.Application
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import com.laforest.projecttracker.api_classes.APIClient
 import com.laforest.projecttracker.database.AppDatabase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.content.SharedPreferences
-import android.content.Intent
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.laforest.projecttracker.common.BarcodeScannerHelper
 import com.laforest.projecttracker.common.DataSync
 import com.laforest.projecttracker.common.Utils

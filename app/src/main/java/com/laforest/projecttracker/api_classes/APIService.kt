@@ -1,7 +1,5 @@
 package com.laforest.projecttracker.api_classes
 
-import android.accounts.NetworkErrorException
-import com.google.gson.JsonParseException
 import com.laforest.projecttracker.adapters.NewDeviceRequest
 import com.laforest.projecttracker.adapters.ScanRequest
 import com.laforest.projecttracker.adapters.ScanResponse
@@ -12,8 +10,6 @@ import com.laforest.projecttracker.entity.Employee
 import com.laforest.projecttracker.entity.Job
 import com.laforest.projecttracker.entity.JobQueue
 import com.laforest.projecttracker.entity.Stage
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import retrofit2.Response
 import retrofit2.http.Body
 import retrofit2.http.GET

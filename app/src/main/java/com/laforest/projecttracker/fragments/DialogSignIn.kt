@@ -1,5 +1,6 @@
 package com.laforest.projecttracker.fragments
 
+import BlockNavigationService
 import android.app.AlertDialog
 import android.app.Dialog
 import android.content.Context
@@ -12,17 +13,13 @@ import android.widget.Button
 import android.widget.EditText
 import android.widget.Spinner
 import android.widget.TextView
-import androidx.activity.viewModels
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
-import com.laforest.projecttracker.MainActivityJobSelect
 import com.laforest.projecttracker.R
 import com.laforest.projecttracker.common.Utils
-import com.laforest.projecttracker.entity.Employee
 import com.laforest.projecttracker.entity.ScanStatus
 import com.laforest.projecttracker.listeners.AppListeners
 import com.laforest.projecttracker.viewmodel.EmployeeViewModel
-import com.laforest.projecttracker.viewmodel.ScansViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -107,7 +104,11 @@ class DialogSignIn : DialogFragment() {
                         employeeViewModel.getEmployeeByCardNo(cardNo) { employee ->
                             if (employee != null) {
                                 CoroutineScope(Dispatchers.Main).launch {
-                                    listener?.signInCallBack("", selectedStatus.toString(), employee.cardNumber.toInt(), employee.employeeID, null, null)
+                                    listener?.signInCallBack("", selectedStatus.toString(),
+                                        employee.cardNumber.toInt(),
+                                        employee.employeeID,
+                                        null,
+                                        null)
                                     dismiss()
                                 }
                             } else {
@@ -144,6 +145,16 @@ class DialogSignIn : DialogFragment() {
         }
 
         return dialogBuilder.create()
+    }
+
+    private fun startBlockService() {
+        val intent = Intent(requireContext(), BlockNavigationService::class.java)
+        requireContext().startService(intent)
+    }
+
+    private fun stopBlockService() {
+        val intent = Intent(requireContext(), BlockNavigationService::class.java)
+        requireContext().stopService(intent)
     }
 
     private suspend fun getEmployeeIdByCardNo(cardNo: String): Pair<Int?, Int?> =

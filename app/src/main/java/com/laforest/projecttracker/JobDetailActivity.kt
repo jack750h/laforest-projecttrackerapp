@@ -1,14 +1,15 @@
 package com.laforest.projecttracker
 
 import MainViewModel
-import android.app.Dialog
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
+import android.view.WindowInsetsController
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
@@ -17,27 +18,18 @@ import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import com.laforest.projecttracker.common.AppConnectivity
 import com.laforest.projecttracker.common.DeviceInfoUtil
 import com.laforest.projecttracker.common.Utils
 import com.laforest.projecttracker.databinding.ActivityJobDetailBinding
 import com.laforest.projecttracker.entity.Devices
-import com.laforest.projecttracker.entity.Employee
 import com.laforest.projecttracker.entity.JobQueue
 import com.laforest.projecttracker.entity.ScanStatus
-import com.laforest.projecttracker.fragments.DevicePinCode
-import com.laforest.projecttracker.fragments.DeviceRegistration
 import com.laforest.projecttracker.fragments.DialogSignIn
-import com.laforest.projecttracker.fragments.MultipleUserDonePerJob
-import com.laforest.projecttracker.fragments.MultipleUserOutPerJob
 import com.laforest.projecttracker.listeners.AppListeners
-import com.laforest.projecttracker.viewmodel.DashViewModel
 import com.laforest.projecttracker.viewmodel.DevicesViewModel
 import com.laforest.projecttracker.viewmodel.EmployeeViewModel
 import com.laforest.projecttracker.viewmodel.JobDetailViewModel
-import com.laforest.projecttracker.viewmodel.JobsViewModel
 import com.laforest.projecttracker.viewmodel.ScansViewModel
-import com.laforest.projecttracker.viewmodel.StageViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -92,6 +84,7 @@ class JobDetailActivity : AppCompatActivity(), AppListeners {
             }
         })
 
+        //hideSystemUI()
     }
 
     //tableView
@@ -224,8 +217,7 @@ class JobDetailActivity : AppCompatActivity(), AppListeners {
         }
 
         binding.btnSwitchUser.setOnClickListener {
-//            val dialogFragment = DialogSignIn()
-//            dialogFragment.show(supportFragmentManager, "DialogSignIn")
+
         }
 
         binding.btnBack.setOnClickListener {
@@ -233,9 +225,7 @@ class JobDetailActivity : AppCompatActivity(), AppListeners {
         }
 
         binding.btnOut.setOnClickListener {
-            //check if job has multiple user involved
-//            val dialogFragment = MultipleUserOutPerJob()
-//            dialogFragment.show(supportFragmentManager, "MultipleUserOutPerJob")
+
         }
 
         binding.btnDone.setOnClickListener {
@@ -264,6 +254,37 @@ class JobDetailActivity : AppCompatActivity(), AppListeners {
                 jobDetailVM.employeeNo = employee.employeeID
                 scanViewModel.employeeNo = employee.employeeID
             }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        //hideSystemUI()
+    }
+
+    private fun hideSystemUI() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val insetsController = window.insetsController
+            insetsController?.apply {
+                hide(android.view.WindowInsets.Type.systemBars())
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    systemBarsBehavior = WindowInsetsController.BEHAVIOR_DEFAULT
+                }
+            }
+        } else {
+            window.decorView.systemUiVisibility = (
+                View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                        or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                        or View.SYSTEM_UI_FLAG_FULLSCREEN
+                        or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                )
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) {
+            //hideSystemUI()
         }
     }
 
@@ -438,7 +459,7 @@ class JobDetailActivity : AppCompatActivity(), AppListeners {
                     ScanStatus.SWITCH.toString() -> {
                         when(inCharge) {
                             true -> {
-                                if (user2 != null && emplNo2 != null && emplNo1 != null) {
+                                if (user2 != null && emplNo2 != null && emplNo1 != null && user1 != user2){
                                     scanViewModel.saveScan(user1,
                                         emplNo1,
                                         jobDetailVM.jobNo,
@@ -446,7 +467,7 @@ class JobDetailActivity : AppCompatActivity(), AppListeners {
                                         jobDetailVM.stageNo,
                                         ScanStatus.SWITCH.toString(),
                                         jobDetailVM.deviceID) {
-                                        //update the InChard of this user
+                                        //update the InCharge of this user
 
                                         scanViewModel.updateScanIncharge(
                                             user1,
@@ -467,6 +488,10 @@ class JobDetailActivity : AppCompatActivity(), AppListeners {
                                         updateJobActivity(user2.toString())
                                     }
 
+                                } else {
+                                    if (user1 == user2) {
+                                        Utils.showToast(getString(R.string.switch_error_same_user))
+                                    }
                                 }
                             }
                             false -> {

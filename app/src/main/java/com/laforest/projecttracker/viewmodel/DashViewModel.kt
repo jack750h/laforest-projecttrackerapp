@@ -5,7 +5,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.laforest.projecttracker.database.AppDatabase
 import com.laforest.projecttracker.entity.Dash
-import com.laforest.projecttracker.entity.Job
 import kotlinx.coroutines.launch
 
 class DashViewModel(application: Application) : AndroidViewModel(application) {

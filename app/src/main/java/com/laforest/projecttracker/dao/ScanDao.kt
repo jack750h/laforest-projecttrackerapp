@@ -1,15 +1,11 @@
 package com.laforest.projecttracker.dao
 
-import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
-import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Update
-import com.google.gson.annotations.SerializedName
 import com.laforest.projecttracker.entity.Scans
-import com.laforest.projecttracker.entity.Employee
 
 @Dao
 interface ScanDao {

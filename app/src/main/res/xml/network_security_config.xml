@@ -2,5 +2,6 @@
 <network-security-config xmlns:tools="http://schemas.android.com/tools">
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">10.1.5.113</domain>
+        <domain includeSubdomains="true">10.1.5.142</domain>
     </domain-config>
 </network-security-config>

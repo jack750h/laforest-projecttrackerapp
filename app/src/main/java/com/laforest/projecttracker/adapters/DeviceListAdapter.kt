@@ -25,15 +25,7 @@ class DeviceListAdapter(private val dataList: List<Devices>) : RecyclerView.Adap
     }
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
-//        val item = dataList[position]
-//        holder.editTextColumn1.setText(item.column1)
-//        holder.editTextColumn2.setText(item.column2)
-//
-//        holder.buttonEdit.setOnClickListener {
-//            item.column1 = holder.editTextColumn1.text.toString()
-//            item.column2 = holder.editTextColumn2.text.toString()
-//            notifyItemChanged(position)
-//        }
+
     }
 
     override fun getItemCount(): Int {

@@ -21,8 +21,6 @@ import com.laforest.projecttracker.entity.Devices
 import com.laforest.projecttracker.viewmodel.DevicesViewModel
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.laforest.projecttracker.common.BarcodeScannerHelper
-import com.laforest.projecttracker.common.Constants.SCANNER_INTENT
-import com.laforest.projecttracker.entity.ScanStatus
 import com.laforest.projecttracker.viewmodel.EmployeeViewModel
 import com.laforest.projecttracker.viewmodel.ScansViewModel
 import kotlinx.coroutines.CoroutineScope

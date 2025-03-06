@@ -33,6 +33,7 @@ class MainActivityJobSelect : AppCompatActivity() {
     private val scanViewModel: ScansViewModel by viewModels()
     private val employeeViewModel: EmployeeViewModel by viewModels()
     private val deviceViewModel: DevicesViewModel by viewModels()
+    var device_id = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -63,6 +64,7 @@ class MainActivityJobSelect : AppCompatActivity() {
         deviceViewModel.getDeviceBySerial(serial) { device ->
             if (device != null) {
                 scanViewModel.deviceID = device.id
+                device_id = device.id
             }
         }
 
@@ -85,7 +87,7 @@ class MainActivityJobSelect : AppCompatActivity() {
                         scanViewModel.dashNo,
                         scanViewModel.stageNo,
                         ScanStatus.IN.toString(),
-                        scanViewModel.deviceID,
+                        device_id,
                         inCharge = 1) { scan ->
                         if (scan != null) {
                             showJobDetails()
@@ -98,11 +100,11 @@ class MainActivityJobSelect : AppCompatActivity() {
         }
 
         binding.btnOut.setOnClickListener {
-            //scanViewModel.saveScan("OUT")
+
         }
 
         binding.btnDone.setOnClickListener {
-            //scanViewModel.saveScan("DONE")
+
         }
 
         binding.btnBack.setOnClickListener {
@@ -175,7 +177,7 @@ class MainActivityJobSelect : AppCompatActivity() {
         startActivity(Intent(this, JobDetailActivity::class.java).apply {
             putExtra("cardNo", scanViewModel.cardNo.toString())
             putExtra("StationName", scanViewModel.stationName)
-            putExtra("deviceID", scanViewModel.deviceID)
+            putExtra("deviceID", device_id)
             putExtra("jobNo", scanViewModel.jobNo.toString())
             putExtra("jobName", scanViewModel.jobName)
             putExtra("dashNo", scanViewModel.dashNo.toString())
@@ -185,5 +187,4 @@ class MainActivityJobSelect : AppCompatActivity() {
             putExtra("employeeNo", scanViewModel.employeeNo)
         })
     }
-
 }

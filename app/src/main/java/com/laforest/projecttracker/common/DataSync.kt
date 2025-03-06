@@ -1,15 +1,11 @@
 package com.laforest.projecttracker.common
 
-import android.content.Context
 import android.content.Intent
 import android.widget.Toast
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.laforest.projecttracker.ProjectTracker
 import com.laforest.projecttracker.api_classes.APIClient
-import com.laforest.projecttracker.api_classes.RetrofitClient.apiService
-import com.laforest.projecttracker.database.AppDatabase
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.withContext
 
 object DataSync {
