@@ -117,27 +117,36 @@ class MainActivity : AppCompatActivity(), AppListeners  {
         // Employee IN Btn
         binding.btnInScan.setOnClickListener {
             //validate if user exist in the employee table
-            val cardNo = binding.txtCard.text?.toString()?.trim().orEmpty()
+            val serial = deviceInfo.getAndroidID(applicationContext)
+           CoroutineScope(Dispatchers.Main).launch {
+               val serialExist =  deviceViewModel.deviceExistBySerial(serial)
+               if (serialExist) {
+                   val cardNo = binding.txtCard.text?.toString()?.trim().orEmpty()
 
-            if (cardNo.isNotEmpty()) {
-                //manually clear the database scans once the user goes to job selection
-                CoroutineScope(Dispatchers.Main).launch {
-                    scansViewModel.clearScansTable()
-                }
+                   if (cardNo.isNotEmpty()) {
+                       //manually clear the database scans once the user goes to job selection
+                       scansViewModel.clearScansTable()
+                        showJobSelect(cardNo)
+                   } else {
+                       showToast(getString(R.string.enter_number_error))
+                   }
+               } else {
+                   showToast(getString(R.string.device_not_register))
+               }
+            }
+        }
+    }
 
-                employeeViewModel.getEmployeeByCardNo(cardNo) { employee ->
-                    if (employee != null) {
+    private fun showJobSelect(cardNo: String) {
+        employeeViewModel.getEmployeeByCardNo(cardNo) { employee ->
+            if (employee != null) {
 
-                        startActivity(Intent(this, MainActivityJobSelect::class.java).apply {
-                            putExtra("cardNo", cardNo)
-                            putExtra("StationName", stationName)
-                        })
-                    } else {
-                        showToast(getString(R.string.employee_not_found))
-                    }
-                }
+                startActivity(Intent(this, MainActivityJobSelect::class.java).apply {
+                    putExtra("cardNo", cardNo)
+                    putExtra("StationName", stationName)
+                })
             } else {
-                showToast(getString(R.string.enter_number_error))
+                showToast(getString(R.string.employee_not_found))
             }
         }
     }

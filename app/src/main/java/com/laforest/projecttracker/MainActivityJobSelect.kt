@@ -33,7 +33,6 @@ class MainActivityJobSelect : AppCompatActivity() {
     private val scanViewModel: ScansViewModel by viewModels()
     private val employeeViewModel: EmployeeViewModel by viewModels()
     private val deviceViewModel: DevicesViewModel by viewModels()
-    var device_id = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -61,8 +60,11 @@ class MainActivityJobSelect : AppCompatActivity() {
         }
 
         val serial = deviceInfo.getAndroidID(applicationContext)
+        var device_id = 0
+        println("serial number : $serial")
         deviceViewModel.getDeviceBySerial(serial) { device ->
             if (device != null) {
+                println("DEVICES OBJECT : $device")
                 scanViewModel.deviceID = device.id
                 device_id = device.id
             }
@@ -177,7 +179,7 @@ class MainActivityJobSelect : AppCompatActivity() {
         startActivity(Intent(this, JobDetailActivity::class.java).apply {
             putExtra("cardNo", scanViewModel.cardNo.toString())
             putExtra("StationName", scanViewModel.stationName)
-            putExtra("deviceID", device_id)
+            putExtra("deviceID", scanViewModel.deviceID)
             putExtra("jobNo", scanViewModel.jobNo.toString())
             putExtra("jobName", scanViewModel.jobName)
             putExtra("dashNo", scanViewModel.dashNo.toString())

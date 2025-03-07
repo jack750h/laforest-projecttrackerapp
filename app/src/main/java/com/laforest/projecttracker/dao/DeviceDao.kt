@@ -22,5 +22,8 @@ interface DeviceDao {
     suspend fun selectDevice(): List<Devices>
 
     @Query("SELECT * FROM Devices WHERE DeviceSerialNo = :serial LIMIT 1")
-    fun getDevice(serial: String): Flow<Devices?>
+    suspend  fun getDevice(serial: String): Devices?
+
+    @Query("SELECT EXISTS(SELECT 1 FROM Devices WHERE DeviceSerialNo = :serial)")
+    suspend fun deviceSerialExist(serial: String): Boolean
 }

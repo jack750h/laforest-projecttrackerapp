@@ -8,6 +8,7 @@
     <string name="enter_number_error">Please enter your ID#</string>
     <string name="enter_number_both_error">Both card number should not be empty.</string>
     <string name="station_name">Project Tracker</string>
+    <string name="device_not_register">This device does not exist in the server. Tap the header name 4 times to show device list and register the device.</string>
     <string name="employee_not_found">The employee associated with the provided card number could not be found.</string>
     <string name="user_not_found">The provided card number %s could not be found.</string>
     <string name="start_job">IN</string>

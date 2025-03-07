@@ -1,5 +1,6 @@
 package com.laforest.projecttracker
 
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
@@ -9,6 +10,7 @@ import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
 import androidx.lifecycle.lifecycleScope
+import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.laforest.projecttracker.api_classes.APIClient
 import com.laforest.projecttracker.common.DeviceInfoUtil
 import com.laforest.projecttracker.databinding.ActivityDeviceListBinding
@@ -62,6 +64,9 @@ class DeviceList : AppCompatActivity(), AppListeners {
 
     private fun setupClickListeners() {
         binding.btnBack.setOnClickListener {
+            val intent = Intent("DEVICES_SYNC_COMPLETED")
+            intent.putExtra("device_sync", "Success") // Add extra data
+            LocalBroadcastManager.getInstance(ProjectTracker.instance.applicationContext).sendBroadcast(intent)
             finish()
         }
 
