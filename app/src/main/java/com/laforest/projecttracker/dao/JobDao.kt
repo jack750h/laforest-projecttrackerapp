@@ -1,20 +1,53 @@
 package com.laforest.projecttracker.dao
 
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Query
 import com.laforest.projecttracker.entity.Job
+import com.laforest.projecttracker.entity.JobQueue
 
 @Dao
 interface JobDao {
-    @Query("INSERT INTO Job(JobID, JobName, ClientName, CompletionDate) VALUES (:jobId, :jobName, :clientName, :completionDate)")
-    suspend fun insertJob(jobId: Int, jobName: String, clientName: String, completionDate: String)
+    @Query("INSERT INTO Job(JobID, JobName, ClientName, CompletionDate, CreationDate, StatusID, HoldDate, HoldReason, OrderSort,Deleted) " +
+            "VALUES (:jobId, :jobName, :clientName, :completionDate, :creationDate, :statusId, :holdDate, :holdReason, :orderSort, :deleted)")
+    suspend fun insertJob(jobId: Int, jobName: String,
+                          clientName: String, completionDate: String,
+                          creationDate: String, statusId: Int,
+                          holdDate: String, holdReason: String,
+                          orderSort: Int, deleted: Boolean)
 
-    @Query("UPDATE Job SET JobName = :jobName, ClientName = :clientName, CompletionDate = :completionDate WHERE JobID = :jobId")
-    suspend fun updateJob(jobId: Int, jobName: String, clientName: String, completionDate: String)
+    @Query("UPDATE Job SET JobName = :jobName, ClientName = :clientName, CompletionDate = :completionDate, " +
+            "StatusID = :statusId, HoldDate = :holdDate, HoldReason = :holdReason, " +
+            "OrderSort = :orderSort, Deleted = :deleted WHERE JobID = :jobId")
+    suspend fun updateJob(jobId: Int, jobName: String, clientName: String, completionDate: String,
+                          statusId: Int, holdDate: String, holdReason: String, orderSort: Int, deleted: Boolean)
 
     @Query("SELECT EXISTS(SELECT 1 FROM Job WHERE JobID = :jobId)")
     suspend fun jobExists(jobId: Int): Boolean
 
     @Query("SELECT * FROM Job ORDER BY JobID DESC")
     suspend fun selectJobs(): List<Job>
+
+    @Query("SELECT * FROM Job")
+    suspend fun getAllJobs(): List<Job>
+
+    @Query("INSERT INTO JobQueue(JobID, JobName, JobOrder, DashID, DashName, DashOrder, StageID, StageName, Category) " +
+            "VALUES (:jobId, :jobName, :jobOrder, :dashID, :dashName, :dashOrder, :stageID, :stageName, :category)")
+    suspend fun inserJobsQueue(jobId: Int, jobName: String,
+                               jobOrder: Int, dashID: Int,
+                               dashName: String, dashOrder: Int,
+                               stageID: Int, stageName: String,
+                               category: Int)
+
+    @Query("UPDATE JobQueue SET JobName = :jobName, JobOrder = :jobOrder, DashName = :dashName, StageName = :stageName  " +
+            "WHERE JobID = :jobId AND DashID = :dashId AND StageID = :stageId")
+    suspend fun updateJobQueue(jobId: Int, jobName: String, jobOrder: Int, dashName: String, stageName: String,
+                               dashId: Int, stageId: Int)
+
+    @Query("SELECT EXISTS(SELECT 1 FROM JobQueue WHERE JobID = :jobId AND DashID = :dashId AND StageID = :stageId)")
+    suspend fun jobQueExists(jobId: Int, dashId: Int, stageId: Int): Boolean
+
+    @Query("SELECT * FROM JobQueue ORDER BY JobOrder")
+    suspend fun getAllJobsOrderedByJobOrder(): List<JobQueue>
+
 }

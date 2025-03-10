@@ -1,68 +1,80 @@
 package com.laforest.projecttracker.common
 
+import android.annotation.SuppressLint
+import android.app.Application
 import android.content.Context
+import android.os.Build
 import android.widget.Toast
-import com.laforest.projecttracker.api_classes.RetrofitClient.apiService
-import com.laforest.projecttracker.database.AppDatabase
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.*
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import android.app.AlertDialog
 
 object Utils {
-    suspend fun syncData(context: Context, appDatabase: AppDatabase) {
-        withContext(Dispatchers.IO) {
-            try {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, "Downloading data...", Toast.LENGTH_SHORT).show()
-                }
 
-                // Sync Jobs
-                val jobResponse = apiService.getJobs()
-                if (jobResponse.isSuccessful) {
-                    val jobList = jobResponse.body()
-                    jobList?.forEach { job ->
-                        if (appDatabase.jobDao().jobExists(job.JobID)) {
-                            appDatabase.jobDao().updateJob(job.JobID, job.JobName, job.ClientName, job.CompletionDate)
-                        } else {
-                            appDatabase.jobDao().insertJob(job.JobID, job.JobName, job.ClientName, job.CompletionDate)
-                        }
-                    }
-                }
+    @SuppressLint("StaticFieldLeak")
+    private var appContext: Context? = null
+    private var toast: Toast? = null
 
-                // Sync Dashes
-                val dashResponse = apiService.getDashes()
-                if (dashResponse.isSuccessful) {
-                    val dashList = dashResponse.body()
-                    dashList?.forEach { dash ->
-                        if (appDatabase.dashDao().dashExists(dash.dashId)) {
-                            appDatabase.dashDao().updateDash(dash.dashId, dash.jobId, dash.dashName, dash.description, dash.completionDate)
-                        } else {
-                            appDatabase.dashDao().insertDash(dash.dashId, dash.jobId, dash.dashName, dash.description, dash.completionDate)
-                        }
-                    }
-                }
+    fun init(context: Application) {
+        appContext = context.applicationContext
+    }
 
-                // Sync Stages
-                val stageResponse = apiService.getStages()
-                if (stageResponse.isSuccessful) {
-                    val stageList = stageResponse.body()
-                    stageList?.forEach { stage ->
-                        if (appDatabase.stageDao().stageExists(stage.stageId)) {
-                            appDatabase.stageDao().updateStage(stage.stageId, stage.dashId, stage.stageName, stage.description, stage.startDate, stage.completionDate)
-                        } else {
-                            appDatabase.stageDao().insertStage(stage.stageId, stage.dashId, stage.stageName, stage.description, stage.startDate, stage.completionDate)
-                        }
-                    }
-                }
-
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, "Sync completed successfully", Toast.LENGTH_SHORT).show()
-                }
-
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    Toast.makeText(context, "Sync failed: ${e.message}", Toast.LENGTH_SHORT).show()
-                }
-            }
+    fun localDateTimeToString(dateTime: Any, format: String = "yyyy-MM-dd HH:mm:ss"): String {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && dateTime is LocalDateTime) {
+            val formatter = DateTimeFormatter.ofPattern(format)
+            dateTime.format(formatter)
+        } else if (dateTime is Date) {
+            val sdf = SimpleDateFormat(format, Locale.getDefault())
+            sdf.format(dateTime)
+        } else {
+            throw IllegalArgumentException("Invalid date object")
         }
+    }
+
+    fun showToast(message: String) {
+        appContext?.let {
+            toast?.cancel()
+            toast = Toast.makeText(it, message, Toast.LENGTH_SHORT)
+            toast?.show()
+        } ?: throw IllegalStateException("ToastHelper is not initialized. Call ToastHelper.init(application) in Application class.")
+    }
+
+    fun showConfirmationDialog(
+        context: Context,
+        title: String,
+        message: String,
+        positiveTitle: String,
+        negativeTitle: String,
+        onYes: () -> Unit = {},
+        onNo: () -> Unit = {}
+    ) {
+        val builder = AlertDialog.Builder(context)
+        builder.setTitle(title)
+        builder.setMessage(message)
+
+        builder.setPositiveButton(positiveTitle) { dialog, _ ->
+            onYes()
+            dialog.dismiss()
+        }
+
+        builder.setNegativeButton(negativeTitle) { dialog, _ ->
+            onNo()
+            dialog.dismiss()
+        }
+
+        val dialog = builder.create()
+        dialog.show()
+    }
+
+    fun isWithinWorkingHours(dateTimeString: String): Boolean {
+        val format = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) // Match input format
+        val date = format.parse(dateTimeString) ?: return false // Parse date-time
+
+        val calendar = Calendar.getInstance().apply { time = date }
+        val hour = calendar.get(Calendar.HOUR_OF_DAY)
+
+        return hour in 7..20
     }
 }

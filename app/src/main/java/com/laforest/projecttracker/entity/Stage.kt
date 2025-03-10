@@ -30,5 +30,14 @@ data class Stage(
 
     @SerializedName("CompletionDate")
     @ColumnInfo("CompletionDate")
-    val completionDate: String
+    val completionDate: String,
+
+    @SerializedName("StatusID")
+    @ColumnInfo("StatusID")
+    val status: Int,
+
+    @SerializedName("Category")
+    @ColumnInfo("Category")
+    val category: Int
+
 )

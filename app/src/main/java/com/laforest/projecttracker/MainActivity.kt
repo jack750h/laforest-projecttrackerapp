@@ -1,132 +1,114 @@
 package com.laforest.projecttracker
+import MainViewModel
 import android.content.Intent
 import android.widget.Toast
 import android.os.Bundle
-import androidx.activity.enableEdgeToEdge
-import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.lifecycle.lifecycleScope
-import androidx.room.Room
-import com.laforest.projecttracker.api_classes.RetrofitClient
-import com.laforest.projecttracker.dao.DashDao
-import com.laforest.projecttracker.dao.JobDao
-import com.laforest.projecttracker.dao.ScanDao
-import com.laforest.projecttracker.dao.StageDao
-import com.laforest.projecttracker.database.AppDatabase
 import com.laforest.projecttracker.databinding.ActivityMainBinding
-import com.laforest.projecttracker.entity.Job
+import android.annotation.SuppressLint
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.IntentFilter
+import android.os.Handler
+import android.os.Looper
+import android.widget.TextView
+import androidx.activity.viewModels
+import androidx.lifecycle.ViewModelProvider
+import com.laforest.projecttracker.common.DeviceInfoUtil
+import com.laforest.projecttracker.fragments.DevicePinCode
+import com.laforest.projecttracker.listeners.AppListeners
+import com.laforest.projecttracker.entity.Devices
+import com.laforest.projecttracker.viewmodel.DevicesViewModel
+import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import com.laforest.projecttracker.common.BarcodeScannerHelper
+import com.laforest.projecttracker.viewmodel.EmployeeViewModel
+import com.laforest.projecttracker.viewmodel.ScansViewModel
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import com.google.gson.JsonParseException
-import android.accounts.NetworkErrorException
 
-lateinit var dashDao: DashDao
-lateinit var jobDao: JobDao
-lateinit var stageDao: StageDao
-lateinit var scansDao: ScanDao
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), AppListeners  {
     private lateinit var binding: ActivityMainBinding
+    private lateinit var projectAppTextview: TextView
 
+    private val requiredTaps = 4 // Number of taps needed
+    private var tapCount = 0 // Current tap count
+    private val resetDelay: Long = 2000 // Reset after 2 seconds of inactivity
+    private val handler = Handler(Looper.getMainLooper())
+
+    private val deviceViewModel: DevicesViewModel by viewModels()
+    private val employeeViewModel: EmployeeViewModel by viewModels()
+    private val scansViewModel: ScansViewModel by viewModels()
+    private lateinit var mainVM: MainViewModel
+
+    private var stationDevice: Devices? = null
+    private var stationName: String = ""
+    private lateinit var deviceInfo: DeviceInfoUtil
+
+    private val syncReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            println("✅ Local Broadcast Received!")
+            println("🔍 Intent Action: ${intent?.action}")
+
+            // Get extra data if available
+            val syncStatus = intent?.getStringExtra("device_sync")
+            println("📢 Sync Status: $syncStatus")
+
+            if (syncStatus.equals("Success")) {
+                updateScreen()
+            }
+
+        }
+    }
+
+
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         val view = binding.root
         setContentView(view)
         setupClickListeners()
-        lifecycleScope.launch {
-            initDatabase()
-        }
+        deviceInfo = DeviceInfoUtil(this)
 
-        val db = Room.databaseBuilder(
-            applicationContext,
-            AppDatabase::class.java,
-            "app_database"
-        ).fallbackToDestructiveMigration().build()
+        projectAppTextview = findViewById(R.id.txtStation)
+        projectAppTextview.setOnClickListener { registerTap() }
 
-        jobDao = db.jobDao()
-    }
+        // Get the ViewModel that is shared across activities
+        mainVM = ViewModelProvider(this)[MainViewModel::class.java]
 
-    private suspend fun syncApp()
-    {
-        getAllJobsFromAPI()
-
-    }
-
-    private suspend fun getAllJobsFromAPI() {
-        withContext(Dispatchers.IO) {
-            try {
-                val response = RetrofitClient.apiService.getJobs()
-                if (response.isSuccessful) {
-                    val responseBody = response.body()
-                    when {
-                        // If we got a list successfully
-                        responseBody != null -> {
-                            responseBody.forEach { job ->
-                                jobDao.insertJob(
-                                    job.JobID,
-                                    job.JobName,
-                                    job.ClientName,
-                                    job.CompletionDate
-                                )
-                            }
-                            withContext(Dispatchers.Main) {
-                                showToast("Successfully synced ${responseBody.size} jobs")
-                            }
-                        }
-                        // If response body is null
-                        else -> {
-                            throw Exception("Empty response from server")
-                        }
-                    }
-                } else {
-                    // Handle non-200 responses
-                    when (response.code()) {
-                        404 -> throw Exception("Jobs not found")
-                        500 -> throw Exception("Server error")
-                        else -> throw Exception("API call failed: ${response.code()} - ${response.message()}")
-                    }
-                }
-            } catch (e: Exception) {
-                withContext(Dispatchers.Main) {
-                    val errorMessage = when (e) {
-                        is JsonParseException -> "Invalid data format from server"
-                        is NetworkErrorException -> "Network connection error"
-                        else -> "Failed to sync jobs: ${e.localizedMessage}"
-                    }
-                    showError(errorMessage)
-                }
+        if (intent.getBooleanExtra("executeMethod", false)) {
+            CoroutineScope(Dispatchers.Main).launch {
+                scansViewModel.clearScansTable()
             }
         }
+
+        //local broadcast receiver
+        // Register receiver using LocalBroadcastManager
+        LocalBroadcastManager.getInstance(this).registerReceiver(syncReceiver, IntentFilter("DEVICES_SYNC_COMPLETED"))
+
+        // Set a callback to receive scanned data
+        BarcodeScannerHelper.setScanCallback { scannedData ->
+            runOnUiThread {
+                binding.txtCard.setText(scannedData)
+            }
+        }
+
+        // Start scanning
+        //BarcodeScannerHelper.startScanning() //disabled for now as user needs to enter card #
+        updateScreen()
     }
 
-    private fun showError(message: String) {
-        runOnUiThread {
-            AlertDialog.Builder(this)
-                .setTitle("Error")
-                .setMessage(message)
-                .setPositiveButton("OK", null)
-                .show()
+    private fun updateScreen() {
+        val serial = deviceInfo.getAndroidID(applicationContext)
+        deviceViewModel.getDeviceBySerial(serial) { device ->
+            if (device != null) {
+                stationDevice = device
+                stationName = device.Name
+                binding.txtStation.text = device.Name
+            }
         }
-    }
-
-    private suspend fun initDatabase() {
-        withContext(Dispatchers.IO) {
-            val appDatabase = Room.databaseBuilder(
-                applicationContext,
-                AppDatabase::class.java,
-                "app_database"
-            ).fallbackToDestructiveMigration().build()
-
-            dashDao = appDatabase.dashDao()
-            jobDao = appDatabase.jobDao()
-            stageDao = appDatabase.stageDao()
-            scansDao = appDatabase.scansDao()
-        }
-        syncApp()
     }
 
     //btnIn_Scan
@@ -134,17 +116,37 @@ class MainActivity : AppCompatActivity() {
     private fun setupClickListeners() {
         // Employee IN Btn
         binding.btnInScan.setOnClickListener {
-            val cardNo = binding.txtCard.toString().trim()
-            if (cardNo.isNotEmpty())
-            {
-                val intent = Intent(this, MainActivityJobSelect::class.java)
-                // If you need to pass the card number to the next activity
-                intent.putExtra("cardNo", cardNo)
-                startActivity(intent)
+            //validate if user exist in the employee table
+            val serial = deviceInfo.getAndroidID(applicationContext)
+           CoroutineScope(Dispatchers.Main).launch {
+               val serialExist =  deviceViewModel.deviceExistBySerial(serial)
+               if (serialExist) {
+                   val cardNo = binding.txtCard.text?.toString()?.trim().orEmpty()
+
+                   if (cardNo.isNotEmpty()) {
+                       //manually clear the database scans once the user goes to job selection
+                       scansViewModel.clearScansTable()
+                        showJobSelect(cardNo)
+                   } else {
+                       showToast(getString(R.string.enter_number_error))
+                   }
+               } else {
+                   showToast(getString(R.string.device_not_register))
+               }
             }
-            else
-            {
-                showToast("Please Scan Your Card First")
+        }
+    }
+
+    private fun showJobSelect(cardNo: String) {
+        employeeViewModel.getEmployeeByCardNo(cardNo) { employee ->
+            if (employee != null) {
+
+                startActivity(Intent(this, MainActivityJobSelect::class.java).apply {
+                    putExtra("cardNo", cardNo)
+                    putExtra("StationName", stationName)
+                })
+            } else {
+                showToast(getString(R.string.employee_not_found))
             }
         }
     }
@@ -159,6 +161,43 @@ class MainActivity : AppCompatActivity() {
             .setMessage(message)
             .setPositiveButton("OK", null)
             .show()
+    }
+
+    private fun registerTap() {
+        tapCount++
+
+        // Reset counter if user is inactive for too long
+        handler.removeCallbacksAndMessages(null)
+        handler.postDelayed({ tapCount = 0 }, resetDelay)
+
+        if (tapCount == requiredTaps) {
+            tapCount = 0 // Reset counter
+            showPinDialog()
+        }
+    }
+
+    private fun showPinDialog() {
+        val dialogFragment = DevicePinCode()
+        dialogFragment.show(supportFragmentManager, "DevicePinCode")
+    }
+
+    //Listeners
+    // Handle success callback
+    override fun onPinSuccess() {
+        Toast.makeText(this, "PIN Verified Successfully!", Toast.LENGTH_SHORT).show()
+        showDeviceList()
+    }
+
+    private fun showDeviceList() {
+
+        val intent = Intent(this, DeviceList::class.java)
+        startActivity(intent)
+    }
+
+    override fun onDestroy() {
+        BarcodeScannerHelper.stopScanning()
+        LocalBroadcastManager.getInstance(this).unregisterReceiver(syncReceiver)
+        super.onDestroy()
     }
 
 }

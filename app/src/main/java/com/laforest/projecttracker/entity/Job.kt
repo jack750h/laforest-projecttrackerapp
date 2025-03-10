@@ -22,5 +22,29 @@ data class Job(
 
     @SerializedName("CompletionDate")
     @ColumnInfo("CompletionDate")
-    val CompletionDate: String
+    val CompletionDate: String,
+
+    @SerializedName("CreationDate")
+    @ColumnInfo("CreationDate")
+    val CreationDate: String,
+
+    @SerializedName("StatusID")
+    @ColumnInfo("StatusID")
+    val StatusID: Int,
+
+    @SerializedName("HoldDate")
+    @ColumnInfo("HoldDate")
+    val HoldDate: String,
+
+    @SerializedName("HoldReason")
+    @ColumnInfo("HoldReason")
+    val HoldReason: String,
+
+    @SerializedName("OrderSort")
+    @ColumnInfo("OrderSort")
+    val OrderSort: Int,
+
+    @SerializedName("Deleted")
+    @ColumnInfo("Deleted")
+    val Deleted: Boolean,
 )
