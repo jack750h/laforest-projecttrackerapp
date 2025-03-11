@@ -110,7 +110,9 @@ class DeviceRegistration: DialogFragment(){
                     val device = apiClient.requestCreateNewDevice(name.text.toString(),
                         serial.text.toString(), ipaddress.text.toString()
                     )
-                    listener?.onRegistrationSuccess(device)
+                    if (device != null) {
+                        listener?.onRegistrationSuccess(device)
+                    }
                 }
 
                 progressBar.visibility = View.GONE

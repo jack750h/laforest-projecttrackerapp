@@ -18,23 +18,15 @@ object DataSync {
                     Toast.makeText(ProjectTracker.instance.applicationContext, "Downloading data...", Toast.LENGTH_SHORT).show()
                 }
 
-                // Sync Jobs
-                apiClient.fetchJobsFromAPI()
-
                 //Sync Devices
                 val devices = apiClient.fetchDevicesFromAPI()
                 println("devices size : ${devices.size}")
 
-                //Sync JobsQueue
+                //Sync employees
+                apiClient.fetchEmployeesFromAPI()
 
-                val deviceInfo = DeviceInfoUtil(ProjectTracker.instance.applicationContext)
-                val serial = deviceInfo.getAndroidID(ProjectTracker.instance.applicationContext)
-                val device = devices.find { it.DeviceSerialNo == serial }
-
-                if (device != null) {
-                    apiClient.fetchJobQueFromAPI(device.id)
-                }
-
+                // Sync Jobs
+                apiClient.fetchJobsFromAPI()
 
                 // Sync Dashes
                 apiClient.fetchDashesFromAPI()
@@ -42,8 +34,14 @@ object DataSync {
                 // Sync Stages
                 apiClient.fetchStagesFromAPI()
 
-                //Sync employees
-                apiClient.fetchEmployeesFromAPI()
+                //Sync JobsQueue
+                val deviceInfo = DeviceInfoUtil(ProjectTracker.instance.applicationContext)
+                val serial = deviceInfo.getAndroidID(ProjectTracker.instance.applicationContext)
+                val device = devices.find { it.DeviceSerialNo == serial }
+
+                if (device != null) {
+                    apiClient.fetchJobQueFromAPI(device.id)
+                }
 
                 //Sync scan Data
                 apiClient.syncScanData()
@@ -59,6 +57,7 @@ object DataSync {
 
             } catch (e: Exception) {
                 withContext(Dispatchers.Main) {
+                    println("Sync failed: ${e.message}")
                     Toast.makeText(ProjectTracker.instance.applicationContext, "Sync failed: ${e.message}", Toast.LENGTH_SHORT).show()
                 }
             }

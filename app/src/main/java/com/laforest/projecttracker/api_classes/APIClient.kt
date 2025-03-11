@@ -3,10 +3,12 @@ package com.laforest.projecttracker.api_classes
 import android.accounts.NetworkErrorException
 import com.google.gson.JsonParseException
 import com.laforest.projecttracker.ProjectTracker
+import com.laforest.projecttracker.R
 import com.laforest.projecttracker.adapters.NewDeviceRequest
 import com.laforest.projecttracker.adapters.ScanRequest
 import com.laforest.projecttracker.adapters.UpdateDeviceRequest
 import com.laforest.projecttracker.common.AppConnectivity
+import com.laforest.projecttracker.common.Utils
 import com.laforest.projecttracker.database.AppDatabase
 import com.laforest.projecttracker.entity.Dash
 import com.laforest.projecttracker.entity.Devices
@@ -17,6 +19,7 @@ import com.laforest.projecttracker.entity.Stage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import kotlin.coroutines.cancellation.CancellationException
 
 
 class APIClient(private val db: AppDatabase) {
@@ -31,36 +34,49 @@ class APIClient(private val db: AppDatabase) {
     //fetch jobs
     suspend fun fetchJobsFromAPI(): List<Job> {
         return withContext(Dispatchers.IO) {
-            val response = apiService.getJobs()
-            val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
+            try {
+                val response = apiService.getJobs()
+                val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
 
-            println("fetch jobs response: $rawJson")
+                println("fetch jobs response: $rawJson")
 
-            if (!response.isSuccessful) {
-                throw handleAPIError(rawJson.toString())
-            }
-
-            // Parse JSON response
-            val jobs = response.body() ?: throw Exception("Empty response from server")
-
-            jobs.forEach { job ->
-                if (db.jobDao().jobExists(job.JobID)) {
-                    db.jobDao().updateJob(
-                        job.JobID, job.JobName, job.ClientName, job.CompletionDate,
-                        job.StatusID, job.HoldDate, job.HoldReason, job.OrderSort, job.Deleted
-                    )
-                } else {
-                    db.jobDao().insertJob(
-                        job.JobID, job.JobName, job.ClientName, job.CompletionDate,
-                        job.CreationDate, job.StatusID, job.HoldDate, job.HoldReason,
-                        job.OrderSort, job.Deleted
-                    )
+                if (!response.isSuccessful) {
+                    throw handleAPIError(rawJson.toString())
                 }
-            }
 
-            return@withContext jobs
+                // Parse JSON response
+                val jobs = response.body() ?: throw Exception("Empty response from server")
+
+                jobs.forEach { job ->
+                    try {
+                        if (db.jobDao().jobExists(job.JobID)) {
+                            db.jobDao().updateJob(
+                                job.JobID, job.JobName, job.ClientName, job.CompletionDate,
+                                job.StatusID, job.HoldDate, job.HoldReason, job.OrderSort, job.Deleted
+                            )
+                        } else {
+                            db.jobDao().insertJob(
+                                job.JobID, job.JobName, job.ClientName, job.CompletionDate,
+                                job.CreationDate, job.StatusID, job.HoldDate, job.HoldReason,
+                                job.OrderSort, job.Deleted
+                            )
+                        }
+                    } catch (e: Exception) {
+                        println("Error processing job ${job.JobID}: ${e.message}")
+                        // Handle job-specific error, e.g., log or notify user
+                    }
+                }
+
+                return@withContext jobs
+            } catch (e: Exception) {
+                println("Error fetching jobs from API: ${e.message}")
+                // Handle the error from API call, e.g., log or rethrow exception
+                Utils.showToast(ProjectTracker.instance.applicationContext.getString(R.string.something_went_wrong))
+                throw e
+            }
         }
     }
+
 
     //fetch all devices
     suspend fun fetchDevicesFromAPI(): List<Devices> {
@@ -68,7 +84,7 @@ class APIClient(private val db: AppDatabase) {
             val response = apiService.getDevices()
             val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
 
-            println("fetch jobs response: $rawJson")
+            println("fetchDevicesFromAPI response: $rawJson")
 
             if (!response.isSuccessful) {
                 throw handleAPIError(rawJson.toString())
@@ -90,38 +106,60 @@ class APIClient(private val db: AppDatabase) {
     }
 
     //create new Device
-    suspend fun requestCreateNewDevice(name: String, serial: String, ip: String): Devices {
+    suspend fun requestCreateNewDevice(name: String, serial: String, ip: String): Devices? {
         return withContext(Dispatchers.IO) {
-            val response = apiService.createNewDevice(NewDeviceRequest(name, serial, ip))
-            val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
+            try {
+                val request = NewDeviceRequest(name, serial, ip)
+                println("Device data: $request")
 
-            if (!response.isSuccessful) {
-                throw handleAPIError(rawJson.toString())
+                val response = apiService.createNewDevice(request)
+                val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
+
+                if (!response.isSuccessful) {
+                    throw handleAPIError(rawJson ?: "Unknown error")
+                }
+
+                // Ensure body is not null
+                val device = response.body() ?: throw Exception("Empty response from server")
+
+                // Insert into database
+                db.deviceDao().insertDevice(device.DeviceSerialNo, device.Name, device.IP)
+
+                return@withContext device
+            } catch (e: CancellationException) {
+                println("Coroutine was cancelled: ${e.localizedMessage}")
+                throw e // Always rethrow CancellationException
+            } catch (e: Exception) {
+                println("Error creating new device: ${e.localizedMessage}")
+                Utils.showToast(ProjectTracker.instance.applicationContext.getString(R.string.something_went_wrong))
+                return@withContext null // Return null instead of throwing, to prevent crashing
             }
-
-            // Parse JSON response
-            val device = response.body() ?: throw Exception("Empty response from server")
-            db.deviceDao().insertDevice(device.DeviceSerialNo, device.Name, device.IP)
-            return@withContext device
         }
     }
+
 
     //update existing device
-    suspend fun requestUpdateDevice(id: Int, serial: String, ip: String): Devices {
+    suspend fun requestUpdateDevice(id: Int, serial: String, ip: String): Devices? {
         return withContext(Dispatchers.IO) {
-            val response = apiService.updateDevice(UpdateDeviceRequest(id, serial, ip))
-            val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
+            try {
+                val response = apiService.updateDevice(UpdateDeviceRequest(id, serial, ip))
+                val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
 
-            if (!response.isSuccessful) {
-                throw handleAPIError(rawJson.toString())
+                if (!response.isSuccessful) {
+                    throw handleAPIError(rawJson.toString())
+                }
+
+                val device = response.body() ?: throw Exception("Empty response from server")
+                db.deviceDao().updateDevice(device.id, device.DeviceSerialNo, device.IP)
+                device
+            } catch (e: Exception) {
+                println("DeviceUpdate Error updating device: ${e.message}")
+                Utils.showToast(ProjectTracker.instance.applicationContext.getString(R.string.something_went_wrong))
+                null
             }
-
-            // Parse JSON response
-            val device = response.body() ?: throw Exception("Empty response from server")
-            db.deviceDao().updateDevice(device.id, device.DeviceSerialNo,device.IP)
-            return@withContext device
         }
     }
+
 
     //fetch Dashes
     suspend fun fetchDashesFromAPI(): List<Dash> {
@@ -193,38 +231,81 @@ class APIClient(private val db: AppDatabase) {
         }
     }
 
-    //fetch jobs
+    //fetch employees
+//    suspend fun fetchEmployeesFromAPI(): List<Employee> {
+//        return withContext(Dispatchers.IO) {
+//            val response = apiService.getAllEmployees()
+//            val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
+//
+//            println("fetch employee response: $rawJson")
+//
+//            if (!response.isSuccessful) {
+//                throw handleAPIError(rawJson.toString())
+//            }
+//
+//            // Parse JSON response
+//            val employees = response.body() ?: throw Exception("Empty response from server")
+//
+//            employees.forEach { employee ->
+//                if (db.employeeDao().employeeExists(employee.employeeID)) {
+//                    db.employeeDao().updateEmployee(
+//                        employee.employeeID, employee.firstName, employee.lastName, employee.fullName,
+//                        employee.cardNumber, employee.enabled
+//                    )
+//                } else {
+//                    db.employeeDao().insertEmployee(
+//                        employee.employeeID, employee.firstName, employee.lastName, employee.fullName,
+//                        employee.cardNumber, employee.enabled
+//                    )
+//                }
+//            }
+//
+//            return@withContext employees
+//        }
+//    }
+
     suspend fun fetchEmployeesFromAPI(): List<Employee> {
         return withContext(Dispatchers.IO) {
-            val response = apiService.getAllEmployees()
-            val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
+            try {
+                val response = apiService.getAllEmployees()
+                val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
 
-            println("fetch employee response: $rawJson")
+                println("fetch employee response: $rawJson")
 
-            if (!response.isSuccessful) {
-                throw handleAPIError(rawJson.toString())
-            }
-
-            // Parse JSON response
-            val employees = response.body() ?: throw Exception("Empty response from server")
-
-            employees.forEach { employee ->
-                if (db.employeeDao().employeeExists(employee.employeeID)) {
-                    db.employeeDao().updateEmployee(
-                        employee.employeeID, employee.firstName, employee.lastName, employee.fullName,
-                        employee.cardNumber, employee.enabled
-                    )
-                } else {
-                    db.employeeDao().insertEmployee(
-                        employee.employeeID, employee.firstName, employee.lastName, employee.fullName,
-                        employee.cardNumber, employee.enabled
-                    )
+                if (!response.isSuccessful) {
+                    throw handleAPIError(rawJson ?: "Unknown API error")
                 }
-            }
 
-            return@withContext employees
+                val employees = response.body() ?: throw Exception("Empty response from server")
+
+                employees.forEach { employee ->
+                    try {
+                        if (db.employeeDao().employeeExists(employee.employeeID)) {
+                            db.employeeDao().updateEmployee(
+                                employee.employeeID, employee.firstName, employee.lastName, employee.fullName,
+                                employee.cardNumber, employee.enabled
+                            )
+                        } else {
+                            db.employeeDao().insertEmployee(
+                                employee.employeeID, employee.firstName, employee.lastName, employee.fullName,
+                                employee.cardNumber, employee.enabled
+                            )
+                        }
+                    } catch (e: Exception) {
+                        println("Database operation failed for employee ID: ${employee.employeeID}, Error: ${e.message}")
+                        Utils.showToast(ProjectTracker.instance.applicationContext.getString(R.string.something_went_wrong))
+                    }
+                }
+
+                return@withContext employees
+            } catch (e: Exception) {
+                println("Error fetching employees: ${e.message}")
+                emptyList()
+            }
         }
     }
+
+
 
     //request to add new scan
     suspend fun requestCreateScan(request: ScanRequest): Boolean {
