@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import com.laforest.projecttracker.adapters.ScanDetails
 import com.laforest.projecttracker.entity.Scans
 
 @Dao
@@ -83,6 +84,9 @@ interface ScanDao {
     @Query("DELETE FROM Scans WHERE SyncStatus = :syncStatus")
     suspend fun deleteOldRecords(syncStatus: Int)
 
+    @Query("DELETE FROM Scans WHERE SyncStatus = :syncStatus AND CardNo = :cardNo AND JobNo = :jobNo AND DashNo = :dashNo AND StageNo = :stageNo")
+    suspend fun deleteScanRecords(syncStatus: Int, cardNo: Int, jobNo: Int, dashNo: Int, stageNo: Int)
+
     @Query("""
     SELECT * FROM Scans
     WHERE JobNo = :jobID
@@ -125,6 +129,23 @@ interface ScanDao {
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun batchInsertScans(scans: List<Scans>): List<Long>
+
+
+    @Query("""
+        SELECT 
+            s.JobNo,
+            s.DashNo,
+            s.StageNo,
+            s.EmplNo
+        FROM Scans s
+        INNER JOIN Employee e
+        ON s.CardNo = e.CardNumber
+        WHERE e.CardNumber = :cardNumber 
+        AND s.Status = :status 
+        AND e.Enabled = 1
+        LIMIT 1
+    """)
+    suspend fun getScanDetailsByCardNumber(cardNumber: String, status: String): ScanDetails?
 
 
 }

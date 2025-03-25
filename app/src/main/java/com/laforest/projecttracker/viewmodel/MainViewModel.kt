@@ -11,6 +11,4 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun executeMethod() {
         _triggerAction.value = true
     }
-
-
 }

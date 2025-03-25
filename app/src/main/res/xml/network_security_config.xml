@@ -3,5 +3,6 @@
     <domain-config cleartextTrafficPermitted="true">
         <domain includeSubdomains="true">10.1.5.113</domain>
         <domain includeSubdomains="true">10.1.5.142</domain>
+        <domain includeSubdomains="true">192.168.0.12</domain>
     </domain-config>
 </network-security-config>

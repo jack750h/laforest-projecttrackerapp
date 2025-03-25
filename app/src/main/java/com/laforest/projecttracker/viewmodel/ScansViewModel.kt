@@ -4,6 +4,7 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.laforest.projecttracker.ProjectTracker
+import com.laforest.projecttracker.adapters.ScanDetails
 import com.laforest.projecttracker.adapters.ScanRequest
 import com.laforest.projecttracker.api_classes.APIClient
 import com.laforest.projecttracker.common.AppConnectivity
@@ -11,6 +12,7 @@ import com.laforest.projecttracker.common.DataSync
 import com.laforest.projecttracker.common.Utils
 import com.laforest.projecttracker.common.Utils.localDateTimeToString
 import com.laforest.projecttracker.database.AppDatabase
+import com.laforest.projecttracker.entity.Employee
 
 import com.laforest.projecttracker.entity.Scans
 import kotlinx.coroutines.CoroutineScope
@@ -62,7 +64,6 @@ class ScansViewModel(application: Application) : AndroidViewModel(application) {
                     scansDao.updateScan(insertedId, 1)
                 }
             }
-
             callback(insertedScan)
         }
     }
@@ -157,6 +158,12 @@ class ScansViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun deleteScanRecordOfUser(card: Int, job: Int, dash: Int, stage: Int) {
+        viewModelScope.launch {
+            scansDao.deleteScanRecords(1, card, job, dash, stage)
+        }
+    }
+
     suspend fun batchInsertScans(jobID: Int, dashId: Int, stageId: Int, status: String): Boolean {
         val scansToInsert = scansDao.getScansToUpdate(jobID, dashId, stageId)
         if (scansToInsert.isEmpty()) return false
@@ -170,5 +177,14 @@ class ScansViewModel(application: Application) : AndroidViewModel(application) {
 
     suspend fun syncScans() {
         DataSync.syncScans()
+    }
+
+    fun getScanDetailsOfUser(cardNo: String, status: String, callback: (ScanDetails?) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val mScans = scansDao.getScanDetailsByCardNumber(cardNo, status)
+            withContext(Dispatchers.Main) {
+                callback(mScans)
+            }
+        }
     }
 }

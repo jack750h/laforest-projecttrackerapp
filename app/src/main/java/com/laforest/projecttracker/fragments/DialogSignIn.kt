@@ -83,6 +83,8 @@ class DialogSignIn : DialogFragment() {
                         txtSwitchTitle.visibility = View.VISIBLE
                         switchScanInput.visibility = View.VISIBLE
                     }
+
+                    ScanStatus.COMPLETE -> TODO()
                 }
 
                 // Handle selection change
@@ -136,6 +138,8 @@ class DialogSignIn : DialogFragment() {
                         Utils.showToast(getString(R.string.enter_number_both_error))
                     }
                 }
+
+                ScanStatus.COMPLETE -> TODO()
             }
         }
 

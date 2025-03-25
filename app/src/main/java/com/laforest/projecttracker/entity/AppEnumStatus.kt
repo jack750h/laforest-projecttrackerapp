@@ -15,5 +15,6 @@ enum class ScanStatus: Parcelable {
     IN,
     OUT,
     DONE,
-    SWITCH
+    SWITCH,
+    COMPLETE
 }

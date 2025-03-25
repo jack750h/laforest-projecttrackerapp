@@ -21,6 +21,8 @@ import com.laforest.projecttracker.entity.Devices
 import com.laforest.projecttracker.viewmodel.DevicesViewModel
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.laforest.projecttracker.common.BarcodeScannerHelper
+import com.laforest.projecttracker.entity.ScanStatus
+import com.laforest.projecttracker.fragments.JobSelectDialogFragment
 import com.laforest.projecttracker.viewmodel.EmployeeViewModel
 import com.laforest.projecttracker.viewmodel.ScansViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -62,7 +64,6 @@ class MainActivity : AppCompatActivity(), AppListeners  {
         }
     }
 
-
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -96,8 +97,13 @@ class MainActivity : AppCompatActivity(), AppListeners  {
         }
 
         // Start scanning
-        //BarcodeScannerHelper.startScanning() //disabled for now as user needs to enter card #
+        BarcodeScannerHelper.startScanning()
         updateScreen()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        binding.txtCard.setText("")
     }
 
     private fun updateScreen() {
@@ -115,41 +121,79 @@ class MainActivity : AppCompatActivity(), AppListeners  {
 
     private fun setupClickListeners() {
         // Employee IN Btn
-        binding.btnInScan.setOnClickListener {
-            //validate if user exist in the employee table
-            val serial = deviceInfo.getAndroidID(applicationContext)
-           CoroutineScope(Dispatchers.Main).launch {
-               val serialExist =  deviceViewModel.deviceExistBySerial(serial)
-               if (serialExist) {
-                   val cardNo = binding.txtCard.text?.toString()?.trim().orEmpty()
+        binding.btnTimeIn.setOnClickListener {
+            verifyDevice(ScanStatus.IN)
+        }
 
-                   if (cardNo.isNotEmpty()) {
-                       //manually clear the database scans once the user goes to job selection
-                       scansViewModel.clearScansTable()
-                        showJobSelect(cardNo)
-                   } else {
-                       showToast(getString(R.string.enter_number_error))
-                   }
-               } else {
-                   showToast(getString(R.string.device_not_register))
-               }
+        binding.btnTimeOut.setOnClickListener {
+            verifyDevice(ScanStatus.OUT)
+        }
+
+        binding.btnComplete.setOnClickListener {
+            verifyDevice(ScanStatus.COMPLETE)
+        }
+    }
+
+    private fun verifyDevice(scanStatus: ScanStatus) {
+        //validate if user exist in the employee table
+        val serial = deviceInfo.getAndroidID(applicationContext)
+        CoroutineScope(Dispatchers.Main).launch {
+            val serialExist =  deviceViewModel.deviceExistBySerial(serial)
+            if (serialExist) {
+                val cardNo = binding.txtCard.text?.toString()?.trim().orEmpty()
+
+                if (cardNo.isNotEmpty()) {
+                    //scansViewModel.clearScansTable()
+                    //showJobSelectDialog(cardNo)
+                    showJobSelect(cardNo, scanStatus)
+                } else {
+                    showToast(getString(R.string.enter_number_error))
+
+                }
+            } else {
+                showToast(getString(R.string.device_not_register))
             }
         }
     }
 
-    private fun showJobSelect(cardNo: String) {
+    private fun showJobSelectDialog(cardNo: String) {
         employeeViewModel.getEmployeeByCardNo(cardNo) { employee ->
             if (employee != null) {
-
-                startActivity(Intent(this, MainActivityJobSelect::class.java).apply {
-                    putExtra("cardNo", cardNo)
-                    putExtra("StationName", stationName)
-                })
+                val dialog = JobSelectDialogFragment.newInstance(cardNo, employee.employeeID)
+                dialog.show(supportFragmentManager, "JobSelectDialogFragment")
             } else {
                 showToast(getString(R.string.employee_not_found))
             }
         }
     }
+
+    private fun showJobSelect(cardNo: String, action: ScanStatus) {
+        val intent = Intent(this, MainActivityJobSelect::class.java).apply {
+            putExtra("cardNo", cardNo)
+            putExtra("StationName", stationName)
+            putExtra("scanStatus", action.toString())
+        }
+
+        scansViewModel.getScanDetailsOfUser(cardNo, ScanStatus.IN.toString()) { scan ->
+            if (scan != null) {
+                intent.putExtra("scanDetails", scan)
+                startActivity(intent)
+            } else {
+                handleEmployeeNotFound(cardNo, action, intent)
+            }
+        }
+    }
+
+    private fun handleEmployeeNotFound(cardNo: String, action: ScanStatus, intent: Intent) {
+        employeeViewModel.getEmployeeByCardNo(cardNo) { employee ->
+            if (employee != null) {
+                startActivity(intent)
+            } else {
+                showToast(getString(R.string.employee_not_found))
+            }
+        }
+    }
+
 
     private fun showToast(message: String) {
         Toast.makeText(this, message, Toast.LENGTH_LONG).show()
