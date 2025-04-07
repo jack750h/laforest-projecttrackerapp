@@ -10,6 +10,9 @@ import java.util.*
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import android.app.AlertDialog
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 object Utils {
 
@@ -34,11 +37,14 @@ object Utils {
     }
 
     fun showToast(message: String) {
-        appContext?.let {
-            toast?.cancel()
-            toast = Toast.makeText(it, message, Toast.LENGTH_SHORT)
-            toast?.show()
-        } ?: throw IllegalStateException("ToastHelper is not initialized. Call ToastHelper.init(application) in Application class.")
+        CoroutineScope(Dispatchers.Main).launch {
+            appContext?.let {
+                toast?.cancel()
+                toast = Toast.makeText(it, message, Toast.LENGTH_SHORT)
+                toast?.show()
+            }
+                ?: throw IllegalStateException("ToastHelper is not initialized. Call ToastHelper.init(application) in Application class.")
+        }
     }
 
     fun showConfirmationDialog(

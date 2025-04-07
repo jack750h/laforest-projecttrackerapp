@@ -1,6 +1,7 @@
 package com.laforest.projecttracker
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.widget.AdapterView
@@ -8,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity
 import com.laforest.projecttracker.databinding.ActivityMainJobSelectBinding
 import com.laforest.projecttracker.entity.Job
 import androidx.activity.viewModels
+import com.laforest.projecttracker.adapters.ScanDetails
 import com.laforest.projecttracker.adapters.SpinnerAdapter
 import com.laforest.projecttracker.common.DeviceInfoUtil
 import com.laforest.projecttracker.common.Utils
@@ -16,6 +18,7 @@ import com.laforest.projecttracker.entity.ScanStatus
 import com.laforest.projecttracker.viewmodel.DashViewModel
 import com.laforest.projecttracker.viewmodel.DevicesViewModel
 import com.laforest.projecttracker.viewmodel.EmployeeViewModel
+import com.laforest.projecttracker.viewmodel.JobSelectViewModel
 import com.laforest.projecttracker.viewmodel.JobsViewModel
 import com.laforest.projecttracker.viewmodel.ScansViewModel
 import com.laforest.projecttracker.viewmodel.StageViewModel
@@ -33,6 +36,7 @@ class MainActivityJobSelect : AppCompatActivity() {
     private val scanViewModel: ScansViewModel by viewModels()
     private val employeeViewModel: EmployeeViewModel by viewModels()
     private val deviceViewModel: DevicesViewModel by viewModels()
+    private val jobSelectVM: JobSelectViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -41,10 +45,19 @@ class MainActivityJobSelect : AppCompatActivity() {
 
         deviceInfo = DeviceInfoUtil(this)
 
-        jobViewModel.getJobs {
-            setUIbindings()
-        }
+        val serial = deviceInfo.getAndroidID(applicationContext)
 
+        println("serial number : $serial")
+        deviceViewModel.getDeviceBySerial(serial) { device ->
+            if (device != null) {
+                println("DEVICES OBJECT : $device")
+                scanViewModel.deviceID = device.id
+                jobSelectVM.device_id = device.id
+                jobViewModel.getJobs(jobSelectVM.device_id) {
+                    setUIbindings()
+                }
+            }
+        }
     }
 
     private fun setUIbindings() {
@@ -52,23 +65,15 @@ class MainActivityJobSelect : AppCompatActivity() {
 
         if (userID != null) {
             scanViewModel.cardNo = userID.toInt()
+            jobSelectVM.cardNo = userID.toInt()
             employeeViewModel.getEmployeeByCardNo(userID) { employee ->
                 if (employee != null) {
                     scanViewModel.employeeNo = employee.employeeID
+                    jobSelectVM.employeeNo = employee.employeeID
                 }
             }
         }
 
-        val serial = deviceInfo.getAndroidID(applicationContext)
-        var device_id = 0
-        println("serial number : $serial")
-        deviceViewModel.getDeviceBySerial(serial) { device ->
-            if (device != null) {
-                println("DEVICES OBJECT : $device")
-                scanViewModel.deviceID = device.id
-                device_id = device.id
-            }
-        }
 
         val stationName = intent.getStringExtra("StationName")
         binding.txtUser.text = "User Logged: ${userID}"
@@ -76,30 +81,65 @@ class MainActivityJobSelect : AppCompatActivity() {
         if (stationName != null) {
             scanViewModel.stationName = stationName
         }
+
+        jobSelectVM.status = intent.getStringExtra("scanStatus").toString()
+
+        binding.txtAction.text =  String.format("%s %s", "Action: ", intent.getStringExtra("scanStatus").toString())
+
+        // Use the new method with class parameter
+        val scanDetails = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            intent.getParcelableExtra("scanDetails", ScanDetails::class.java)
+        } else {
+            intent.getParcelableExtra("scanDetails")
+        }
+
+        if (scanDetails != null) {
+            jobSelectVM.userJobNo = scanDetails.JobNo
+            jobSelectVM.userDashNo = scanDetails.DashNo
+            jobSelectVM.userStageNo = scanDetails.StageNo
+        }
+
         setupJobsDropdown()
+
+//        binding.btnIn.setOnClickListener {
+//            CoroutineScope(Dispatchers.Main).launch {
+//                //make sure it has an IN status with the selected Job/Dash/Stage
+//                if (status == ScanStatus.IN.toString()) {
+//                    //need to check if it already exist
+//                    if (scanViewModel.scanExist(status)) {
+//                        Utils.showToast(getString(R.string.existing_record))
+//                    } else {
+//                        saveScan()
+//                    }
+//                } else {
+//                    //make sure it has an IN status with the selected Job/Dash/Stage
+//                    if (scanViewModel.scanExist(ScanStatus.IN.toString())) {
+//                        saveScan()
+//                    } else {
+//                        Utils.showToast(getString(R.string.no_scan_record_found))
+//                    }
+//                }
+//            }
+//        }
 
         binding.btnIn.setOnClickListener {
             CoroutineScope(Dispatchers.Main).launch {
-                if (scanViewModel.scanExist(ScanStatus.IN.toString())) {
-                    showJobDetails()
-                } else {
-                    scanViewModel.saveScan(scanViewModel.cardNo,
-                        scanViewModel.employeeNo,
-                        scanViewModel.jobNo,
-                        scanViewModel.dashNo,
-                        scanViewModel.stageNo,
-                        ScanStatus.IN.toString(),
-                        device_id,
-                        inCharge = 1) { scan ->
-                        if (scan != null) {
-                            showJobDetails()
-                        } else {
-                            Utils.showToast(getString(R.string.something_went_wrong))
-                        }
-                    }
+                val isInStatus = jobSelectVM.status == ScanStatus.IN.toString()
+                val scanExists = scanViewModel.scanExist(ScanStatus.IN.toString())
+
+                when {
+                    isInStatus && scanViewModel.scanExist(jobSelectVM.status) ->
+                        Utils.showToast(getString(R.string.existing_record))
+
+                    isInStatus || scanExists ->
+                        saveScan()
+
+                    else ->
+                        Utils.showToast(getString(R.string.no_scan_record_found))
                 }
             }
         }
+
 
         binding.btnOut.setOnClickListener {
 
@@ -111,6 +151,30 @@ class MainActivityJobSelect : AppCompatActivity() {
 
         binding.btnBack.setOnClickListener {
             finish()
+        }
+    }
+
+    private fun saveScan() {
+        //check if the current logged user previous login job/dash/stage is the same
+        scanViewModel.saveScan(scanViewModel.cardNo,
+            scanViewModel.employeeNo,
+            scanViewModel.jobNo,
+            scanViewModel.dashNo,
+            scanViewModel.stageNo,
+            jobSelectVM.status,
+            jobSelectVM.device_id,
+            inCharge = 0) { scan ->
+            if (scan != null) {
+                if (jobSelectVM.status == ScanStatus.OUT.toString() || jobSelectVM.status == ScanStatus.COMPLETE.toString()) {
+                    scanViewModel.deleteScanRecordOfUser(scan.CardNo,
+                        scan.JobNo,
+                        scan.DashNo,
+                        scan.StageNo)
+                }
+                finish()
+            } else {
+                Utils.showToast(getString(R.string.something_went_wrong))
+            }
         }
     }
 

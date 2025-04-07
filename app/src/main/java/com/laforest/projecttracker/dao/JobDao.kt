@@ -3,8 +3,10 @@ package com.laforest.projecttracker.dao
 import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 import com.laforest.projecttracker.entity.Job
 import com.laforest.projecttracker.entity.JobQueue
+import com.laforest.projecttracker.entity.JobWithDashesAndStages
 
 @Dao
 interface JobDao {
@@ -50,4 +52,21 @@ interface JobDao {
     @Query("SELECT * FROM JobQueue ORDER BY JobOrder")
     suspend fun getAllJobsOrderedByJobOrder(): List<JobQueue>
 
+    @Transaction
+    @Query("SELECT * FROM Job WHERE JobID IN (SELECT Dash.JobID FROM Dash INNER JOIN Stage ON Dash.DashID = Stage.DashID WHERE Stage.Category = :category)")
+    suspend fun getJobsByStage(category: Int): List<JobWithDashesAndStages>
+
+    @Query("SELECT DISTINCT Job.* FROM Job INNER JOIN Dash ON Job.JobID = Dash.JobID INNER JOIN Stage ON Dash.DashID = Stage.DashID WHERE Stage.Category = :category AND Job.Deleted = 0")
+    suspend fun getJobsByStageCategory(category: Int): List<Job>
+
+    @Query("""
+        SELECT 
+            *
+        FROM Job j
+        JOIN Dash d ON j.JobID = d.JobID
+        JOIN Stage s ON d.DashID = s.DashID
+        WHERE s.Category = :category
+        GROUP BY j.JobID
+    """)
+    suspend fun getJobsWithDash(category: Int): List<Job>
 }

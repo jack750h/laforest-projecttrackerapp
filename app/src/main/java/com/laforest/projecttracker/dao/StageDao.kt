@@ -18,6 +18,6 @@ interface StageDao {
     @Query("SELECT * FROM Stage")
     suspend fun getAllStage(): List<Stage>
 
-    @Query("SELECT * FROM Stage WHERE StageID = :dashID")
+    @Query("SELECT * FROM Stage WHERE DashID = :dashID")
     suspend fun getAllStageByDashId(dashID: Int): List<Stage>
 }

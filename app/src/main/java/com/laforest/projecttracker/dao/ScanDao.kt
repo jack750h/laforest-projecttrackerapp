@@ -5,6 +5,8 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Update
+import com.laforest.projecttracker.adapters.ScanDetails
+import com.laforest.projecttracker.entity.ScanWithEmployee
 import com.laforest.projecttracker.entity.Scans
 
 @Dao
@@ -83,6 +85,9 @@ interface ScanDao {
     @Query("DELETE FROM Scans WHERE SyncStatus = :syncStatus")
     suspend fun deleteOldRecords(syncStatus: Int)
 
+    @Query("DELETE FROM Scans WHERE SyncStatus = :syncStatus AND CardNo = :cardNo AND JobNo = :jobNo AND DashNo = :dashNo AND StageNo = :stageNo")
+    suspend fun deleteScanRecords(syncStatus: Int, cardNo: Int, jobNo: Int, dashNo: Int, stageNo: Int)
+
     @Query("""
     SELECT * FROM Scans
     WHERE JobNo = :jobID
@@ -126,5 +131,42 @@ interface ScanDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun batchInsertScans(scans: List<Scans>): List<Long>
 
+
+    @Query("""
+        SELECT 
+            s.JobNo,
+            s.DashNo,
+            s.StageNo,
+            s.EmplNo
+        FROM Scans s
+        INNER JOIN Employee e
+        ON s.CardNo = e.CardNumber
+        WHERE e.CardNumber = :cardNumber 
+        AND s.Status = :status 
+        AND e.Enabled = 1
+        LIMIT 1
+    """)
+    suspend fun getScanDetailsByCardNumber(cardNumber: String, status: String): ScanDetails?
+
+    @Query("""
+        SELECT 
+        s1.*, 
+        e.*, 
+        j.JobName, 
+        d.DashName, 
+        st.StageName
+    FROM Scans s1
+    JOIN Employee e ON s1.CardNo = CAST(e.CardNumber AS INT)
+    JOIN Job j ON s1.JobNo = j.JobID
+    JOIN Dash d ON s1.DashNo = d.DashID
+    JOIN Stage st ON s1.StageNo = st.StageID
+    WHERE s1.Status = 'IN'
+      AND date(s1.RecDateTime) = date('now')
+      AND time(s1.RecDateTime) BETWEEN '07:00:00' AND '20:00:00'
+      AND s1.DeviceID = :deviceId
+""")
+    suspend fun getScansWithEmployeeByDevice(
+        deviceId: Int
+    ): List<ScanWithEmployee>
 
 }

@@ -1,8 +1,10 @@
 package com.laforest.projecttracker.entity
 
 import androidx.room.ColumnInfo
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import androidx.room.Relation
 import com.google.gson.annotations.SerializedName
 
 @Entity(tableName = "Dash")
@@ -31,4 +33,13 @@ data class Dash(
     @SerializedName("StatusID")
     @ColumnInfo("StatusID")
     val status: Int,
+)
+
+data class DashWithStages(
+    @Embedded val dash: Dash,
+    @Relation(
+        parentColumn = "DashID",
+        entityColumn = "DashID"
+    )
+    val stages: List<Stage>
 )

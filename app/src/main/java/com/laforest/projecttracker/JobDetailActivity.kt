@@ -412,93 +412,93 @@ class JobDetailActivity : AppCompatActivity(), AppListeners {
                             }
                         }
                     }
-                    ScanStatus.DONE.toString() -> {
-                        when(inCharge && hasMoreUserToThisJob) {
-                            true -> {
-                                showConfirmationDialog(status, user1)
-                            }
-                            false -> {
-                                //check if sign in record exist
-                                when(signInExist){
-                                    true -> {
-                                        if (emplNo1 != null) {
-                                            scanViewModel.saveScan(user1,
-                                                emplNo1,
-                                                jobDetailVM.jobNo,
-                                                jobDetailVM.dashNo,
-                                                jobDetailVM.stageNo,
-                                                status,
-                                                jobDetailVM.deviceID) {
-                                                Utils.showToast(getString(R.string.record_add, status.lowercase(
-                                                    Locale.getDefault())))
-                                                if (inCharge) {
-                                                    scanViewModel.updateScanIncharge(
-                                                        user1,
-                                                        jobDetailVM.jobNo,
-                                                        jobDetailVM.dashNo,
-                                                        jobDetailVM.stageNo,
-                                                        ScanStatus.IN.toString(),0)
-                                                    Handler(Looper.getMainLooper()).postDelayed({
-                                                        goToMainView()
-                                                    }, 2000)
-
-                                                }
-                                            }
-                                        } else {
-                                            Utils.showToast(getString(R.string.employee_not_found))
-                                        }
-
-                                    }
-                                    false -> {
-                                        Utils.showToast(getString(R.string.user_not_sign_in))
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    ScanStatus.SWITCH.toString() -> {
-                        when(inCharge) {
-                            true -> {
-                                if (user2 != null && emplNo2 != null && emplNo1 != null && user1 != user2){
-                                    scanViewModel.saveScan(user1,
-                                        emplNo1,
-                                        jobDetailVM.jobNo,
-                                        jobDetailVM.dashNo,
-                                        jobDetailVM.stageNo,
-                                        ScanStatus.SWITCH.toString(),
-                                        jobDetailVM.deviceID) {
-                                        //update the InCharge of this user
-
-                                        scanViewModel.updateScanIncharge(
-                                            user1,
-                                            jobDetailVM.jobNo,
-                                            jobDetailVM.dashNo,
-                                            jobDetailVM.stageNo,
-                                            ScanStatus.IN.toString(),0)
-                                    }
-
-                                    scanViewModel.saveScan(user2,
-                                        emplNo2,
-                                        jobDetailVM.jobNo,
-                                        jobDetailVM.dashNo,
-                                        jobDetailVM.stageNo,
-                                        ScanStatus.IN.toString(),
-                                        jobDetailVM.deviceID, 1) {
-                                        Utils.showToast(getString(R.string.record_add, status.lowercase(Locale.getDefault())))
-                                        updateJobActivity(user2.toString())
-                                    }
-
-                                } else {
-                                    if (user1 == user2) {
-                                        Utils.showToast(getString(R.string.switch_error_same_user))
-                                    }
-                                }
-                            }
-                            false -> {
-                                Utils.showToast(getString(R.string.switch_error))
-                            }
-                        }
-                    }
+//                    ScanStatus.DONE.toString() -> {
+//                        when(inCharge && hasMoreUserToThisJob) {
+//                            true -> {
+//                                showConfirmationDialog(status, user1)
+//                            }
+//                            false -> {
+//                                //check if sign in record exist
+//                                when(signInExist){
+//                                    true -> {
+//                                        if (emplNo1 != null) {
+//                                            scanViewModel.saveScan(user1,
+//                                                emplNo1,
+//                                                jobDetailVM.jobNo,
+//                                                jobDetailVM.dashNo,
+//                                                jobDetailVM.stageNo,
+//                                                status,
+//                                                jobDetailVM.deviceID) {
+//                                                Utils.showToast(getString(R.string.record_add, status.lowercase(
+//                                                    Locale.getDefault())))
+//                                                if (inCharge) {
+//                                                    scanViewModel.updateScanIncharge(
+//                                                        user1,
+//                                                        jobDetailVM.jobNo,
+//                                                        jobDetailVM.dashNo,
+//                                                        jobDetailVM.stageNo,
+//                                                        ScanStatus.IN.toString(),0)
+//                                                    Handler(Looper.getMainLooper()).postDelayed({
+//                                                        goToMainView()
+//                                                    }, 2000)
+//
+//                                                }
+//                                            }
+//                                        } else {
+//                                            Utils.showToast(getString(R.string.employee_not_found))
+//                                        }
+//
+//                                    }
+//                                    false -> {
+//                                        Utils.showToast(getString(R.string.user_not_sign_in))
+//                                    }
+//                                }
+//                            }
+//                        }
+//                    }
+//                    ScanStatus.SWITCH.toString() -> {
+//                        when(inCharge) {
+//                            true -> {
+//                                if (user2 != null && emplNo2 != null && emplNo1 != null && user1 != user2){
+//                                    scanViewModel.saveScan(user1,
+//                                        emplNo1,
+//                                        jobDetailVM.jobNo,
+//                                        jobDetailVM.dashNo,
+//                                        jobDetailVM.stageNo,
+//                                        ScanStatus.SWITCH.toString(),
+//                                        jobDetailVM.deviceID) {
+//                                        //update the InCharge of this user
+//
+//                                        scanViewModel.updateScanIncharge(
+//                                            user1,
+//                                            jobDetailVM.jobNo,
+//                                            jobDetailVM.dashNo,
+//                                            jobDetailVM.stageNo,
+//                                            ScanStatus.IN.toString(),0)
+//                                    }
+//
+//                                    scanViewModel.saveScan(user2,
+//                                        emplNo2,
+//                                        jobDetailVM.jobNo,
+//                                        jobDetailVM.dashNo,
+//                                        jobDetailVM.stageNo,
+//                                        ScanStatus.IN.toString(),
+//                                        jobDetailVM.deviceID, 1) {
+//                                        Utils.showToast(getString(R.string.record_add, status.lowercase(Locale.getDefault())))
+//                                        updateJobActivity(user2.toString())
+//                                    }
+//
+//                                } else {
+//                                    if (user1 == user2) {
+//                                        Utils.showToast(getString(R.string.switch_error_same_user))
+//                                    }
+//                                }
+//                            }
+//                            false -> {
+//                                Utils.showToast(getString(R.string.switch_error))
+//                            }
+//                        }
+//                    }
                     else -> {
                         //else here
                         Utils.showToast(getString(R.string.employee_not_found))

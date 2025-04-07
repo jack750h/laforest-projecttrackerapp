@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.laforest.projecttracker.database.AppDatabase
 import com.laforest.projecttracker.entity.Job
 import com.laforest.projecttracker.entity.JobQueue
+import com.laforest.projecttracker.entity.JobWithDashesAndStages
 import kotlinx.coroutines.launch
 
 class JobsViewModel(application: Application) : AndroidViewModel(application) {
@@ -13,9 +14,13 @@ class JobsViewModel(application: Application) : AndroidViewModel(application) {
     private val jobsDao = db.jobDao()
     var jobs: List<Job> = emptyList()
 
-    fun getJobs(callback: (List<Job>) -> Unit) {
+    fun getJobs(device:Int, callback: (List<Job>) -> Unit) {
         viewModelScope.launch {
-            val jobList = jobsDao.getAllJobs()
+//            val jobList = jobsDao.getJobsByStageCategory(device)
+//            jobs = jobList
+//            callback(jobList)
+
+            val jobList = jobsDao.getJobsWithDash(device)
             jobs = jobList
             callback(jobList)
         }

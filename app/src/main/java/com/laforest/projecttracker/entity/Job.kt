@@ -1,8 +1,10 @@
 package com.laforest.projecttracker.entity
 
 import androidx.room.ColumnInfo
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import androidx.room.Relation
 import com.google.gson.annotations.SerializedName
 
 @Entity(tableName = "Job")
@@ -47,4 +49,14 @@ data class Job(
     @SerializedName("Deleted")
     @ColumnInfo("Deleted")
     val Deleted: Boolean,
+)
+
+data class JobWithDashesAndStages(
+    @Embedded val job: Job,
+    @Relation(
+        parentColumn = "JobID",
+        entityColumn = "JobID",
+        entity = Dash::class
+    )
+    val dashesWithStages: List<DashWithStages>
 )

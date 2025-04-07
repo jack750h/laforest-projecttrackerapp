@@ -15,9 +15,12 @@ import android.widget.Spinner
 import android.widget.TextView
 import androidx.fragment.app.DialogFragment
 import androidx.fragment.app.viewModels
+import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.laforest.projecttracker.R
+import com.laforest.projecttracker.common.BarcodeScannerHelper
 import com.laforest.projecttracker.common.Utils
 import com.laforest.projecttracker.entity.ScanStatus
+import com.laforest.projecttracker.entity.ScanStatusNew
 import com.laforest.projecttracker.listeners.AppListeners
 import com.laforest.projecttracker.viewmodel.EmployeeViewModel
 import kotlinx.coroutines.CoroutineScope
@@ -60,6 +63,16 @@ class DialogSignIn : DialogFragment() {
         txtSwitchTitle.visibility = View.GONE
         switchScanInput.visibility = View.GONE
 
+
+        BarcodeScannerHelper.setScanCallback { scannedData ->
+            activity?.runOnUiThread  {
+                scanInput.setText(scannedData)
+            }
+        }
+
+        // Start scanning
+        BarcodeScannerHelper.startScanning()
+
         var selectedStatus = ScanStatus.IN
 
         //action spinner
@@ -74,16 +87,18 @@ class DialogSignIn : DialogFragment() {
             override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
                 selectedStatus = ScanStatus.entries[position]
 
-                when (selectedStatus) {
-                    ScanStatus.IN, ScanStatus.OUT, ScanStatus.DONE  -> {
-                        txtSwitchTitle.visibility = View.GONE
-                        switchScanInput.visibility = View.GONE
-                    }
-                    ScanStatus.SWITCH -> {
-                        txtSwitchTitle.visibility = View.VISIBLE
-                        switchScanInput.visibility = View.VISIBLE
-                    }
-                }
+//                when (selectedStatus) {
+//                    ScanStatus.IN, ScanStatus.OUT, ScanStatus.DONE  -> {
+//                        txtSwitchTitle.visibility = View.GONE
+//                        switchScanInput.visibility = View.GONE
+//                    }
+//                    ScanStatus.SWITCH -> {
+//                        txtSwitchTitle.visibility = View.VISIBLE
+//                        switchScanInput.visibility = View.VISIBLE
+//                    }
+//
+//                    ScanStatus.COMPLETE -> TODO()
+//                }
 
                 // Handle selection change
                 println("Selected ScanStatus: $selectedStatus")
@@ -96,6 +111,9 @@ class DialogSignIn : DialogFragment() {
 
         submitButton.setOnClickListener {
             val cardNo = scanInput.text?.toString()?.trim().orEmpty()
+            listener?.onScanUser(selectedStatus, cardNo)
+            dismiss()
+            /*val cardNo = scanInput.text?.toString()?.trim().orEmpty()
             val cardNo2 =  switchScanInput.text?.toString()?.trim().orEmpty()
 
             when (selectedStatus) {
@@ -136,7 +154,9 @@ class DialogSignIn : DialogFragment() {
                         Utils.showToast(getString(R.string.enter_number_both_error))
                     }
                 }
-            }
+
+                ScanStatus.COMPLETE -> TODO()
+            }*/
         }
 
         // Handle button clicks inside the dialog
@@ -174,8 +194,14 @@ class DialogSignIn : DialogFragment() {
 
 
     override fun onDetach() {
+        BarcodeScannerHelper.stopScanning()
         super.onDetach()
         listener = null
+    }
+
+    override fun onDestroy() {
+        BarcodeScannerHelper.stopScanning()
+        super.onDestroy()
     }
 
 }

@@ -1,6 +1,7 @@
 package com.laforest.projecttracker.entity
 
 import androidx.room.ColumnInfo
+import androidx.room.Embedded
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.google.gson.annotations.SerializedName
@@ -53,4 +54,12 @@ data class Scans(
     @ColumnInfo("InCharge")
     val InCharge: Int,
 
+)
+
+data class ScanWithEmployee(
+    @Embedded val scan: Scans,
+    @Embedded val employee: Employee,
+    val JobName: String,
+    val DashName: String,
+    val StageName: String
 )

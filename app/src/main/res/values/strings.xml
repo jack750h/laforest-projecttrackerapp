@@ -10,11 +10,15 @@
     <string name="station_name">Project Tracker</string>
     <string name="device_not_register">This device does not exist in the server. Tap the header name 4 times to show device list and register the device.</string>
     <string name="employee_not_found">The employee associated with the provided card number could not be found.</string>
+    <string name="existing_record">Oops! You had an existing record of this particular selection. SignOut or Complete the selected items.</string>
     <string name="user_not_found">The provided card number %s could not be found.</string>
+    <string name="no_scan_record_found">Theres no existing sign-in record found on the selected information.</string>
     <string name="start_job">IN</string>
     <string name="start_out">OUT</string>
     <string name="start_done">DONE</string>
+    <string name="go">GO</string>
     <string name="back">Back</string>
+    <string name="close">Close</string>
     <string name="jobDetail">Job Detail</string>
     <string name="jobName">Job: </string>
     <string name="jobDash">Dash: </string>
@@ -41,7 +45,8 @@
     <string name="no">No</string>
     <string name="add_device">Add Device</string>
     <string name="refresh">Refresh</string>
-    <!-- Strings used for fragments for navigation -->
+    <string name="complete">COMPLETE</string>
+    <string name="logged_users">Currently Logged-in User</string>
 
     <string name="next">Next</string>
     <string name="previous">Previous</string>
