@@ -46,6 +46,7 @@
     <string name="add_device">Add Device</string>
     <string name="refresh">Refresh</string>
     <string name="complete">COMPLETE</string>
+    <string name="logged_users">Currently Logged-in User</string>
 
     <string name="next">Next</string>
     <string name="previous">Previous</string>

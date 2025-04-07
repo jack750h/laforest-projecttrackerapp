@@ -7,116 +7,183 @@
     android:layout_height="match_parent"
     tools:context=".MainActivity">
 
-    <ScrollView
+    <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
 
+        <TextView
+            android:id="@+id/txtStation"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:text="@string/station_name"
+            android:textAlignment="center"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="40dp"
-            android:layout_marginEnd="40dp"
-            android:orientation="vertical">
+            android:orientation="horizontal"
+            android:padding="16dp">
 
-            <TextView
-                android:id="@+id/txtStation"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="20dp"
-                android:text="@string/station_name"
-                android:textAlignment="center"
-                android:textSize="24sp"
-                android:textStyle="bold" />
-
-            <EditText
-                android:id="@+id/txtCard"
-                android:layout_width="match_parent"
-                android:layout_height="64dp"
-                android:layout_marginTop="156dp"
-                android:ems="10"
-                android:hint="@string/card_number"
-                android:inputType="number"
-                android:text=""
-                android:textAlignment="center"
-                 />
-
-
-            <TextView
-                android:id="@+id/txtStationName"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/enter_number"
-                android:textAlignment="center"
-                android:textSize="16sp"
-                android:textStyle="bold"
-                app:layout_constraintBottom_toTopOf="@+id/txtCard"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintHorizontal_bias="0.468"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/txtStation"
-                app:layout_constraintVertical_bias="0.548" />
-
-            <Button
-                android:id="@+id/btnInScan"
-                android:layout_width="358dp"
-                android:layout_height="95dp"
-                android:layout_marginStart="10dp"
-                android:layout_marginTop="30dp"
-                android:layout_marginEnd="10dp"
-                android:text="@string/login"
-                android:textSize="20sp"
-                android:visibility="gone"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toBottomOf="@+id/txtCard" />
-
-            <TextView
-                android:id="@+id/txtBoxMsg"
-                android:layout_width="341dp"
-                android:layout_height="49dp"
-                android:textAlignment="center"
-                android:visibility="gone" />
-
+            <!-- First Column -->
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="match_parent"
-                android:layout_marginTop="50dp"
-                android:gravity="center"
-                android:orientation="vertical"
-               >
+                android:layout_marginEnd="5dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
 
-                <Button
-                    android:id="@+id/btn_time_in"
+                <TextView
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
-                    android:text="@string/start_job" />
+                    android:layout_height="wrap_content"
+                    android:padding="8dp"
+                    android:text="@string/logged_users"
+                    android:textAlignment="center"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
 
-                <Button
-                    android:id="@+id/btn_time_out"
+                <ScrollView
                     android:layout_width="match_parent"
-                    android:layout_height="80dp"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/start_out" />
+                    android:layout_height="match_parent">
 
-                <Button
-                    android:id="@+id/btn_complete"
-                    android:layout_width="match_parent"
-                    android:layout_height="80dp"
-                    android:layout_marginTop="16dp"
-                    android:text="@string/complete" />
+                    <HorizontalScrollView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content">
+
+                        <TableLayout
+                            android:id="@+id/tblUserLoggedList"
+                            android:layout_width="wrap_content"
+                            android:layout_height="match_parent"
+                            android:stretchColumns="*">
+
+
+                        </TableLayout>
+                    </HorizontalScrollView>
+                </ScrollView>
+
             </LinearLayout>
-        </LinearLayout>
-    </ScrollView>
-    <!--    <androidx.fragment.app.FragmentContainerView-->
-<!--        android:id="@+id/nav_host_fragment"-->
-<!--        android:name="androidx.navigation.fragment.NavHostFragment"-->
-<!--        android:layout_width="match_parent"-->
-<!--        android:layout_height="match_parent"-->
-<!--        app:navGraph="@navigation/nav_graph"-->
-<!--        />-->
 
+            <!-- Second Column -->
+            <LinearLayout
+                android:id="@+id/scanRightView"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="5dp"
+                android:layout_marginTop="20dp"
+                android:layout_weight="0.8"
+                android:orientation="vertical">
+
+                <ScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    tools:ignore="UselessParent">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <EditText
+                            android:id="@+id/txtCard"
+                            android:layout_width="match_parent"
+                            android:layout_height="64dp"
+                            android:layout_marginTop="0dp"
+                            android:ems="10"
+                            android:hint="@string/card_number"
+                            android:inputType="number"
+                            android:text=""
+                            android:textAlignment="center" />
+
+                        <TextView
+                            android:id="@+id/txtStationName"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="@string/enter_number"
+                            android:textAlignment="center"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            app:layout_constraintBottom_toTopOf="@+id/txtCard"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintHorizontal_bias="0.468"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toBottomOf="@+id/txtStation"
+                            app:layout_constraintVertical_bias="0.548" />
+
+                        <Button
+                            android:id="@+id/btnInScan"
+                            android:layout_width="358dp"
+                            android:layout_height="95dp"
+                            android:layout_marginStart="10dp"
+                            android:layout_marginTop="30dp"
+                            android:layout_marginEnd="10dp"
+                            android:text="@string/login"
+                            android:textSize="20sp"
+                            android:visibility="gone"
+                            app:layout_constraintEnd_toEndOf="parent"
+                            app:layout_constraintStart_toStartOf="parent"
+                            app:layout_constraintTop_toBottomOf="@+id/txtCard" />
+
+                        <TextView
+                            android:id="@+id/txtBoxMsg"
+                            android:layout_width="341dp"
+                            android:layout_height="49dp"
+                            android:textAlignment="center"
+                            android:visibility="gone" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_marginTop="50dp"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <Button
+                                android:id="@+id/btn_time_in"
+                                android:layout_width="match_parent"
+                                android:layout_height="80dp"
+                                android:text="@string/start_job" />
+
+                            <Button
+                                android:id="@+id/btn_time_out"
+                                android:layout_width="match_parent"
+                                android:layout_height="80dp"
+                                android:layout_marginTop="16dp"
+                                android:text="@string/start_out" />
+
+                            <Button
+                                android:id="@+id/btn_complete"
+                                android:layout_width="match_parent"
+                                android:layout_height="80dp"
+                                android:layout_marginTop="16dp"
+                                android:text="@string/complete" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </ScrollView>
+            </LinearLayout>
+
+
+        </LinearLayout>
+
+        <!-- Options Button -->
+        <Button
+            android:id="@+id/btnMainAction"
+            android:layout_width="match_parent"
+            android:layout_height="70dp"
+            android:layout_marginStart="20dp"
+            android:layout_marginTop="20dp"
+            android:layout_marginEnd="20dp"
+            android:text="@string/actions"
+            android:textSize="20sp"
+            android:visibility="visible" />
+
+
+    </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

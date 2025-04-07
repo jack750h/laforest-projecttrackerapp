@@ -9,11 +9,18 @@ import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.IntentFilter
+import android.graphics.Color
 import android.os.Handler
 import android.os.Looper
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.TableLayout
+import android.widget.TableRow
 import android.widget.TextView
 import androidx.activity.viewModels
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.lifecycleScope
 import com.laforest.projecttracker.common.DeviceInfoUtil
 import com.laforest.projecttracker.fragments.DevicePinCode
 import com.laforest.projecttracker.listeners.AppListeners
@@ -21,13 +28,19 @@ import com.laforest.projecttracker.entity.Devices
 import com.laforest.projecttracker.viewmodel.DevicesViewModel
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.laforest.projecttracker.common.BarcodeScannerHelper
+import com.laforest.projecttracker.common.Constants
+import com.laforest.projecttracker.common.Utils
 import com.laforest.projecttracker.entity.ScanStatus
+import com.laforest.projecttracker.entity.ScanWithEmployee
+import com.laforest.projecttracker.fragments.DeviceRegistration
+import com.laforest.projecttracker.fragments.DialogSignIn
 import com.laforest.projecttracker.fragments.JobSelectDialogFragment
 import com.laforest.projecttracker.viewmodel.EmployeeViewModel
 import com.laforest.projecttracker.viewmodel.ScansViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 
 class MainActivity : AppCompatActivity(), AppListeners  {
@@ -89,21 +102,40 @@ class MainActivity : AppCompatActivity(), AppListeners  {
         // Register receiver using LocalBroadcastManager
         LocalBroadcastManager.getInstance(this).registerReceiver(syncReceiver, IntentFilter("DEVICES_SYNC_COMPLETED"))
 
+        binding.btnMainAction.visibility =
+            if (Constants.isSideViewLogin) View.GONE else View.VISIBLE
+
+        binding.scanRightView.visibility = if (Constants.isSideViewLogin) View.VISIBLE else View.GONE
+
         // Set a callback to receive scanned data
-        BarcodeScannerHelper.setScanCallback { scannedData ->
-            runOnUiThread {
-                binding.txtCard.setText(scannedData)
+        if (Constants.isSideViewLogin) {
+
+            BarcodeScannerHelper.setScanCallback { scannedData ->
+                runOnUiThread {
+                    binding.txtCard.setText(scannedData)
+                }
             }
         }
 
         // Start scanning
         BarcodeScannerHelper.startScanning()
         updateScreen()
+
+        // Add Table Header
+        addTableHeader()
     }
 
     override fun onStart() {
         super.onStart()
-        binding.txtCard.setText("")
+        if (Constants.isSideViewLogin) {
+            binding.txtCard.setText("")
+        }
+
+    }
+
+    override fun onResume() {
+        super.onResume()
+        getListOfUsersSignIn()
     }
 
     private fun updateScreen() {
@@ -117,31 +149,55 @@ class MainActivity : AppCompatActivity(), AppListeners  {
         }
     }
 
+    private fun getListOfUsersSignIn() {
+        val serial = deviceInfo.getAndroidID(applicationContext)
+        deviceViewModel.getDeviceBySerial(serial) { device ->
+            if (device != null) {
+                refreshTableLayout(binding.tblUserLoggedList, emptyList())
+                lifecycleScope.launch {
+                     mainVM.getUsersCurrentlySignedIn(device.id)
+                    for (item in mainVM.employeeList) {
+                        addTableRow(item.scan.CardNo.toString(),
+                            item.employee.fullName, item.JobName,
+                            item.DashName,
+                            item.StageName)
+                    }
+                }
+           }
+        }
+    }
+
     //btnIn_Scan
 
     private fun setupClickListeners() {
         // Employee IN Btn
-        binding.btnTimeIn.setOnClickListener {
-            verifyDevice(ScanStatus.IN)
-        }
+        if (Constants.isSideViewLogin) {
+            binding.btnTimeIn.setOnClickListener {
+                verifyDevice(ScanStatus.IN, binding.txtCard.text?.toString()?.trim().orEmpty())
+            }
 
-        binding.btnTimeOut.setOnClickListener {
-            verifyDevice(ScanStatus.OUT)
-        }
+            binding.btnTimeOut.setOnClickListener {
+                verifyDevice(ScanStatus.OUT,binding.txtCard.text?.toString()?.trim().orEmpty())
+            }
 
-        binding.btnComplete.setOnClickListener {
-            verifyDevice(ScanStatus.COMPLETE)
+            binding.btnComplete.setOnClickListener {
+                verifyDevice(ScanStatus.COMPLETE,binding.txtCard.text?.toString()?.trim().orEmpty())
+            }
+        } else {
+            binding.btnMainAction.setOnClickListener {
+                //check if job has multiple user involved
+                val dialogFragment = DialogSignIn()
+                dialogFragment.show(supportFragmentManager, "DialogSignIn")
+            }
         }
     }
 
-    private fun verifyDevice(scanStatus: ScanStatus) {
+    private fun verifyDevice(scanStatus: ScanStatus, cardNo: String) {
         //validate if user exist in the employee table
         val serial = deviceInfo.getAndroidID(applicationContext)
         CoroutineScope(Dispatchers.Main).launch {
             val serialExist =  deviceViewModel.deviceExistBySerial(serial)
             if (serialExist) {
-                val cardNo = binding.txtCard.text?.toString()?.trim().orEmpty()
-
                 if (cardNo.isNotEmpty()) {
                     //scansViewModel.clearScansTable()
                     //showJobSelectDialog(cardNo)
@@ -232,6 +288,10 @@ class MainActivity : AppCompatActivity(), AppListeners  {
         showDeviceList()
     }
 
+    override fun onScanUser(status: ScanStatus, cardNo: String) {
+        verifyDevice(status, cardNo)
+    }
+
     private fun showDeviceList() {
 
         val intent = Intent(this, DeviceList::class.java)
@@ -242,6 +302,63 @@ class MainActivity : AppCompatActivity(), AppListeners  {
         BarcodeScannerHelper.stopScanning()
         LocalBroadcastManager.getInstance(this).unregisterReceiver(syncReceiver)
         super.onDestroy()
+    }
+
+    //Table List methods
+
+    private fun addTableHeader() {
+        val headerRow = TableRow(this).apply {
+            setBackgroundColor(Color.LTGRAY)
+        }
+        val headers = listOf("Card #", "Name", "Job", "Dash", "Stage")
+
+        for (header in headers) {
+            val textView = createTextView(header, isHeader = true)
+            headerRow.addView(textView)
+        }
+
+        binding.tblUserLoggedList.addView(headerRow)
+    }
+
+    // Function to add a row dynamically
+    private fun addTableRow(id: String, name: String, job: String, dash: String, stage: String) {
+        val row = TableRow(this)
+
+        val idView = createTextView(id, isHeader = false)
+        val nameView = createTextView(name, isHeader = false)
+        val jobName = createTextView(job, isHeader = false)
+        val dashName = createTextView(dash, isHeader = false)
+        val stageName = createTextView(stage, isHeader = false)
+
+        row.addView(idView)
+        row.addView(nameView)
+        row.addView(jobName)
+        row.addView(dashName)
+        row.addView(stageName)
+
+        binding.tblUserLoggedList.addView(row)
+    }
+
+    private fun refreshTableLayout(tableLayout: TableLayout, dataList: List<ScanWithEmployee>) {
+        tableLayout.removeAllViews() // Remove old rows
+        addTableHeader()
+    }
+
+    // Function to create a styled TextView
+    private fun createTextView(text: String, isHeader: Boolean): TextView {
+        return TextView(this).apply {
+            this.text = text
+            setPadding(16, 16, 16, 16)
+            layoutParams = TableRow.LayoutParams(
+                0,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+                1f
+            )
+            if (isHeader) {
+                setTextColor(Color.BLACK)
+                setBackgroundColor(Color.LTGRAY)
+            }
+        }
     }
 
 }

@@ -16,7 +16,11 @@ class JobsViewModel(application: Application) : AndroidViewModel(application) {
 
     fun getJobs(device:Int, callback: (List<Job>) -> Unit) {
         viewModelScope.launch {
-            val jobList = jobsDao.getJobsByStageCategory(device)
+//            val jobList = jobsDao.getJobsByStageCategory(device)
+//            jobs = jobList
+//            callback(jobList)
+
+            val jobList = jobsDao.getJobsWithDash(device)
             jobs = jobList
             callback(jobList)
         }
