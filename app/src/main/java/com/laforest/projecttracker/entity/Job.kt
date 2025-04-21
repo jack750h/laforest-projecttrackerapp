@@ -60,3 +60,27 @@ data class JobWithDashesAndStages(
     )
     val dashesWithStages: List<DashWithStages>
 )
+
+data class JobWithDashes(
+    @Embedded val job: Job,
+
+    @Relation(
+        parentColumn = "JobID",
+        entityColumn = "JobID",
+        entity = Dash::class
+    )
+    val dashes: List<DashWithStages>
+)
+
+data class JobDashResult(
+    val JobID: Int,
+    val JobName: String,
+    val ClientName: String,
+    val DashID: Int,
+    val DashName: String,
+    val DashDescription: String,
+    val DashStatus: Int,
+    val StageID: Int,
+    val StageName: String,
+    val StageDescription: String,
+)

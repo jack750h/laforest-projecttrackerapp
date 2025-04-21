@@ -19,5 +19,5 @@ interface EmployeeDao {
     suspend fun getAllEmployee(): List<Employee>
 
     @Query("SELECT * FROM Employee WHERE CardNumber = :cardNo")
-    suspend fun getEmployeeByCard(cardNo: String): Employee?
+    suspend fun getEmployeeByCard(cardNo: Int): Employee?
 }

@@ -14,6 +14,8 @@ import com.laforest.projecttracker.adapters.SpinnerAdapter
 import com.laforest.projecttracker.common.DeviceInfoUtil
 import com.laforest.projecttracker.common.Utils
 import com.laforest.projecttracker.entity.Dash
+import com.laforest.projecttracker.entity.DashAndStageDetails
+import com.laforest.projecttracker.entity.JobWithDetails
 import com.laforest.projecttracker.entity.ScanStatus
 import com.laforest.projecttracker.viewmodel.DashViewModel
 import com.laforest.projecttracker.viewmodel.DevicesViewModel
@@ -198,9 +200,9 @@ class MainActivityJobSelect : AppCompatActivity() {
 
     }
 
-    private fun setUpDashDropdown(job: Job) {
-        dashViewModel.getDashByJob(job.JobID) { dashes ->
-            val adapter = SpinnerAdapter(this, dashes) { it.dashName }
+    private fun setUpDashDropdown(job: JobWithDetails) {
+        dashViewModel.getDashByJob(job.JobID, jobSelectVM.device_id) { dashes ->
+            val adapter = SpinnerAdapter(this, dashes) { it.DashName }
             binding.DashSpinner.adapter = adapter
 
             binding.txtDash.visibility = View.VISIBLE
@@ -209,8 +211,9 @@ class MainActivityJobSelect : AppCompatActivity() {
             binding.DashSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                     val selectedCategory = dashes[position]
-                    scanViewModel.dashNo = selectedCategory.dashId
-                    scanViewModel.dashName = selectedCategory.dashName
+                    scanViewModel.dashNo = selectedCategory.DashID
+                    scanViewModel.dashName = selectedCategory.DashName
+
                     setUpStageDropdown(selectedCategory)
                 }
 
@@ -219,9 +222,9 @@ class MainActivityJobSelect : AppCompatActivity() {
         }
     }
 
-    private fun setUpStageDropdown(dash: Dash) {
-        stageViewModel.getStageByDash(dash.dashId) { stages ->
-            val adapter = SpinnerAdapter(this, stages) { it.stageName }
+    private fun setUpStageDropdown(dash: DashAndStageDetails) {
+        stageViewModel.getStageByDash(dash.DashID, jobSelectVM.device_id) { stages ->
+            val adapter = SpinnerAdapter(this, stages) { it.StageName }
             binding.StageSpinner.adapter = adapter
 
             binding.txtStage.visibility = View.VISIBLE
@@ -230,8 +233,8 @@ class MainActivityJobSelect : AppCompatActivity() {
             binding.StageSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                     val selectedCategory = stages[position]
-                    scanViewModel.stageNo = selectedCategory.stageId
-                    scanViewModel.stageName = selectedCategory.stageName
+                    scanViewModel.stageNo = selectedCategory.StageID
+                    scanViewModel.stageName = selectedCategory.StageName
                     binding.btnIn.visibility = View.VISIBLE
                 }
                 override fun onNothingSelected(parent: AdapterView<*>?) {}
