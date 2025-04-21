@@ -23,7 +23,7 @@ class EmployeeViewModel(application: Application) : AndroidViewModel(application
 
     fun getEmployeeByCardNo(cardNo: String, callback: (Employee?) -> Unit) {
         viewModelScope.launch {
-            val mEmployee = employeeDao.getEmployeeByCard(cardNo)
+            val mEmployee = employeeDao.getEmployeeByCard(cardNo.toInt())
             employee = mEmployee
             callback(mEmployee)
         }

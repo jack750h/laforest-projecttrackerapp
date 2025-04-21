@@ -5,8 +5,11 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Transaction
 import com.laforest.projecttracker.entity.Job
+import com.laforest.projecttracker.entity.JobDashResult
 import com.laforest.projecttracker.entity.JobQueue
+import com.laforest.projecttracker.entity.JobWithDashes
 import com.laforest.projecttracker.entity.JobWithDashesAndStages
+import com.laforest.projecttracker.entity.Stage
 
 @Dao
 interface JobDao {

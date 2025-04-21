@@ -18,6 +18,7 @@ import com.laforest.projecttracker.common.Utils
 import com.laforest.projecttracker.databinding.FragmentDialogJobSelectionBinding
 import com.laforest.projecttracker.entity.Job
 import com.laforest.projecttracker.entity.Dash
+import com.laforest.projecttracker.entity.JobWithDetails
 import com.laforest.projecttracker.entity.ScanStatus
 import com.laforest.projecttracker.viewmodel.DashViewModel
 import com.laforest.projecttracker.viewmodel.DevicesViewModel
@@ -162,9 +163,12 @@ class JobSelectDialogFragment : DialogFragment() {
         }
     }
 
-    private fun setUpDashDropdown(job: Job) {
-        dashViewModel.getDashByJob(job.JobID) { dashes ->
-            val adapter = SpinnerAdapter(requireContext(), dashes) { it.dashName }
+    private fun setUpDashDropdown(job: JobWithDetails) {
+        dashViewModel.getDashByJob(
+            job.JobID,
+            device = scanViewModel.deviceID
+        ) { dashes ->
+            val adapter = SpinnerAdapter(requireContext(), dashes) { it.DashName }
             binding.DashSpinner.adapter = adapter
 
             binding.txtDash.visibility = View.VISIBLE
@@ -173,8 +177,8 @@ class JobSelectDialogFragment : DialogFragment() {
             binding.DashSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
                 override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
                     val selectedCategory = dashes[position]
-                    scanViewModel.dashNo = selectedCategory.dashId
-                    scanViewModel.dashName = selectedCategory.dashName
+                    scanViewModel.dashNo = selectedCategory.DashID
+                    scanViewModel.dashName = selectedCategory.DashName
                 }
 
                 override fun onNothingSelected(parent: AdapterView<*>?) {}

@@ -43,3 +43,15 @@ data class DashWithStages(
     )
     val stages: List<Stage>
 )
+
+data class DashWithListOfStages(
+    @Embedded val dash: Dash,
+
+    @Relation(
+        parentColumn = "DashID",
+        entityColumn = "DashID",
+        entity = Stage::class,
+        projection = ["StageID", "StageName", "Description"]
+    )
+    val stages: List<StageWithFilter>
+)

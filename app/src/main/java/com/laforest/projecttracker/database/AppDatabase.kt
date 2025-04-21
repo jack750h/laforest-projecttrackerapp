@@ -8,6 +8,8 @@ import com.laforest.projecttracker.dao.DashDao
 import com.laforest.projecttracker.dao.DeviceDao
 import com.laforest.projecttracker.dao.EmployeeDao
 import com.laforest.projecttracker.dao.JobDao
+import com.laforest.projecttracker.dao.JobDashDao
+import com.laforest.projecttracker.dao.JobSelectDropdownDao
 import com.laforest.projecttracker.dao.ScanDao
 import com.laforest.projecttracker.dao.StageDao
 import com.laforest.projecttracker.entity.Dash
@@ -38,6 +40,8 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun scansDao(): ScanDao
     abstract fun deviceDao(): DeviceDao
     abstract fun employeeDao(): EmployeeDao
+    abstract fun jobDashDao(): JobDashDao
+    abstract fun jobDropDownDao(): JobSelectDropdownDao
 
     companion object {
         @Volatile

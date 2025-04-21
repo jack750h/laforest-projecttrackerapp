@@ -41,3 +41,9 @@ data class Stage(
     val category: Int
 
 )
+
+data class StageWithFilter(
+    val StageID: Int,
+    val StageName: String,
+    val Description: String
+)
