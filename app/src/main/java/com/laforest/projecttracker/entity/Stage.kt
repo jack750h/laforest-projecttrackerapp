@@ -38,7 +38,11 @@ data class Stage(
 
     @SerializedName("Category")
     @ColumnInfo("Category")
-    val category: Int
+    val category: Int,
+
+    @SerializedName("Deleted")
+    @ColumnInfo("Deleted")
+    val deleted: Boolean,
 
 )
 

@@ -14,7 +14,6 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Button
 import android.widget.TableLayout
 import android.widget.TableRow
 import android.widget.TextView
@@ -28,11 +27,8 @@ import com.laforest.projecttracker.entity.Devices
 import com.laforest.projecttracker.viewmodel.DevicesViewModel
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.laforest.projecttracker.common.BarcodeScannerHelper
-import com.laforest.projecttracker.common.Constants
-import com.laforest.projecttracker.common.Utils
 import com.laforest.projecttracker.entity.ScanStatus
 import com.laforest.projecttracker.entity.ScanWithEmployee
-import com.laforest.projecttracker.fragments.DeviceRegistration
 import com.laforest.projecttracker.fragments.DialogSignIn
 import com.laforest.projecttracker.fragments.JobSelectDialogFragment
 import com.laforest.projecttracker.viewmodel.EmployeeViewModel
@@ -40,7 +36,6 @@ import com.laforest.projecttracker.viewmodel.ScansViewModel
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import java.util.Locale
 
 
 class MainActivity : AppCompatActivity(), AppListeners  {

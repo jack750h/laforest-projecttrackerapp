@@ -12,6 +12,7 @@ import com.laforest.projecttracker.dao.JobDashDao
 import com.laforest.projecttracker.dao.JobSelectDropdownDao
 import com.laforest.projecttracker.dao.ScanDao
 import com.laforest.projecttracker.dao.StageDao
+import com.laforest.projecttracker.database.DatabaseMigrationHelper.MIGRATION_1_2
 import com.laforest.projecttracker.entity.Dash
 import com.laforest.projecttracker.entity.Devices
 import com.laforest.projecttracker.entity.Employee
@@ -30,7 +31,7 @@ import com.laforest.projecttracker.entity.Scans
         Employee::class,
         JobQueue::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -54,6 +55,7 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "app_database"
                 )
+                    .addMigrations(MIGRATION_1_2)
                     .build()
                 INSTANCE = instance
                 instance

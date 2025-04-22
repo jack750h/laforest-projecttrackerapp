@@ -9,7 +9,7 @@ import android.widget.EditText
 import android.widget.Toast
 import androidx.fragment.app.DialogFragment
 import com.laforest.projecttracker.R
-import com.laforest.projecttracker.common.Constants
+import com.laforest.projecttracker.Constants
 import com.laforest.projecttracker.listeners.AppListeners
 
 class DevicePinCode : DialogFragment() {

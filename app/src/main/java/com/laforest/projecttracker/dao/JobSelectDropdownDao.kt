@@ -26,7 +26,7 @@ interface JobSelectDropdownDao {
         FROM Job j
         INNER JOIN Dash d ON j.JobID = d.JobID
         INNER JOIN Stage s ON d.DashID = s.DashID
-        WHERE s.Category = :deviceId
+        WHERE s.Category = :deviceId AND j.Deleted = 0
         GROUP BY 
             j.JobID, 
             j.JobName, 
@@ -48,7 +48,7 @@ interface JobSelectDropdownDao {
         FROM Dash d
         INNER JOIN Stage s ON d.DashID = s.DashID
         WHERE d.JobID = :jobID 
-          AND s.Category = :category
+          AND s.Category = :category AND d.Deleted = 0
     """)
     suspend fun getDashAndStageDetails(jobID: Int, category: Int): List<DashAndStageDetails>
 
@@ -60,7 +60,7 @@ interface JobSelectDropdownDao {
             s.Description AS StageDescription
         FROM Stage s
         WHERE s.DashID = :dashID 
-          AND s.Category = :category
+          AND s.Category = :category AND s.Deleted = 0
     """)
     suspend fun getStagesByDashAndCategory(
         dashID: Int,

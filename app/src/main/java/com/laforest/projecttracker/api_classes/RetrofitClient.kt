@@ -1,7 +1,7 @@
 package com.laforest.projecttracker.api_classes
 
 import com.google.gson.GsonBuilder
-import com.laforest.projecttracker.common.Constants.BASE_URL
+import com.laforest.projecttracker.Constants.BASE_URL
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 

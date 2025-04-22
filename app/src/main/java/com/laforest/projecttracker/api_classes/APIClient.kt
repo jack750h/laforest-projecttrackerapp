@@ -179,10 +179,10 @@ class APIClient(private val db: AppDatabase) {
             dashes.forEach { dash ->
                 if (db.dashDao().dashExists(dash.dashId)) {
                     db.dashDao().updateDash(
-                        dash.dashId, dash.jobId, dash.dashName, dash.description,dash.completionDate, dash.status)
+                        dash.dashId, dash.jobId, dash.dashName, dash.description,dash.completionDate, dash.status, dash.deleted)
                 } else {
                     db.dashDao().insertDash(
-                        dash.dashId, dash.jobId, dash.dashName,dash.description, dash.completionDate, dash.status
+                        dash.dashId, dash.jobId, dash.dashName,dash.description, dash.completionDate, dash.status, dash.deleted
                     )
                 }
             }
@@ -213,7 +213,8 @@ class APIClient(private val db: AppDatabase) {
                         stage.startDate,
                         stage.completionDate,
                         stage.status,
-                        stage.category)
+                        stage.category,
+                        stage.deleted)
                 } else {
                     db.stageDao().insertStage(
                         stage.stageId,
@@ -223,7 +224,8 @@ class APIClient(private val db: AppDatabase) {
                         stage.startDate,
                         stage.completionDate,
                         stage.status,
-                        stage.category
+                        stage.category,
+                        stage.deleted
                     )
                 }
             }
