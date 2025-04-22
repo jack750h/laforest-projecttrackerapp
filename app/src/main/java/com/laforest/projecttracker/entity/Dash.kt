@@ -33,6 +33,10 @@ data class Dash(
     @SerializedName("StatusID")
     @ColumnInfo("StatusID")
     val status: Int,
+
+    @SerializedName("Deleted")
+    @ColumnInfo("Deleted")
+    val deleted: Boolean,
 )
 
 data class DashWithStages(
