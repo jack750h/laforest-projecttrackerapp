@@ -29,4 +29,18 @@ class DevicesViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    suspend fun getSimilarDeviceNames(name: String, id: Int): List<Devices> {
+        return withContext(Dispatchers.IO) {
+            deviceDao.getSimilarDeviceNames(name, id)
+        }
+    }
+
+    suspend fun getAllOtherDevices(id: Int): List<Devices> {
+        return withContext(Dispatchers.IO) {
+            deviceDao.getAllOtherDevices(id)
+        }
+    }
+
+
+
 }

@@ -26,4 +26,18 @@ interface DeviceDao {
 
     @Query("SELECT EXISTS(SELECT 1 FROM Devices WHERE DeviceSerialNo = :serial)")
     suspend fun deviceSerialExist(serial: String): Boolean
+
+    //for fuzzy matching search
+    @Query("SELECT * FROM Devices WHERE LOWER(Name) LIKE '%' || LOWER(:name) || '%' AND id != :id")
+    suspend fun getSimilarDeviceNames(name: String, id: Int): List<Devices>
+
+    @Query("SELECT * FROM Devices WHERE id != :id")
+    suspend fun getAllOtherDevices(id: Int): List<Devices>
+
+    @Query("SELECT * FROM Devices")
+    suspend fun getAllDevices(): List<Devices>
+
+    @Query("SELECT * FROM Devices WHERE LOWER(Name) LIKE '%' || LOWER(:name) || '%'")
+    suspend fun getSimilarDeviceNames(name: String): List<Devices>
+
 }

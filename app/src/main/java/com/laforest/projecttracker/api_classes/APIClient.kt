@@ -79,6 +79,35 @@ class APIClient(private val db: AppDatabase) {
 
 
     //fetch all devices
+    //Edited: Sept 22, 2025
+    // Commented to handle to only update or insert the new record or device
+    // that is not the same name or existing device.
+//    suspend fun fetchDevicesFromAPI(): List<Devices> {
+//        return withContext(Dispatchers.IO) {
+//            val response = apiService.getDevices()
+//            val rawJson = response.errorBody()?.string() ?: response.body()?.toString()
+//
+//            println("fetchDevicesFromAPI response: $rawJson")
+//
+//            if (!response.isSuccessful) {
+//                throw handleAPIError(rawJson.toString())
+//            }
+//
+//            // Parse JSON response
+//            val devices = response.body() ?: throw Exception("Empty response from server")
+//
+//            devices.forEach { device ->
+//                if (db.deviceDao().deviceExist(device.id)) {
+//                    db.deviceDao().updateDevice(device.id, device.DeviceSerialNo,device.IP)
+//                } else {
+//                    db.deviceDao().insertDevice(device.DeviceSerialNo, device.Name, device.IP)
+//                }
+//            }
+//
+//            return@withContext devices
+//        }
+//    }
+
     suspend fun fetchDevicesFromAPI(): List<Devices> {
         return withContext(Dispatchers.IO) {
             val response = apiService.getDevices()
@@ -90,14 +119,39 @@ class APIClient(private val db: AppDatabase) {
                 throw handleAPIError(rawJson.toString())
             }
 
-            // Parse JSON response
             val devices = response.body() ?: throw Exception("Empty response from server")
 
+            val existingDevices = db.deviceDao().getAllDevices()
+
             devices.forEach { device ->
-                if (db.deviceDao().deviceExist(device.id)) {
-                    db.deviceDao().updateDevice(device.id, device.DeviceSerialNo,device.IP)
-                } else {
-                    db.deviceDao().insertDevice(device.DeviceSerialNo, device.Name, device.IP)
+                val inputName = device.Name.trim().lowercase()
+
+                // 1️⃣ Quick LIKE check
+                val similarDevices = db.deviceDao().getSimilarDeviceNames(
+                    inputName
+                )
+
+                // 2️⃣ Fuzzy Levenshtein check
+                val closest = existingDevices.minByOrNull { d ->
+                    Utils.levenshtein(inputName, d.Name.trim().lowercase())
+                }
+
+                val isTooSimilar = when {
+                    similarDevices.isNotEmpty() -> true
+                    closest != null -> {
+                        val distance = Utils.levenshtein(inputName, closest.Name.trim().lowercase())
+                        distance <= 2 // adjust threshold as needed
+                    }
+                    else -> false
+                }
+
+                // Only insert if the device is not too similar
+                if (!isTooSimilar) {
+                    db.deviceDao().insertDevice(
+                        device.DeviceSerialNo,
+                        device.Name,
+                        device.IP
+                    )
                 }
             }
 
