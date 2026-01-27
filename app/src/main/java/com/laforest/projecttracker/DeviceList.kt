@@ -71,8 +71,13 @@ class DeviceList : AppCompatActivity(), AppListeners {
         }
 
         binding.btnAddDevice.setOnClickListener{
+            //Edited: Sept. 22, 2025
+            //Replace to have a hybrid combination of deviceID
+//            val dialogFragment = DeviceRegistration.newInstance("Add New Device", false,
+//                 -1, "", deviceInfo.getAndroidID(applicationContext),
+//                deviceInfo.getIPAddress())
             val dialogFragment = DeviceRegistration.newInstance("Add New Device", false,
-                 -1, "", deviceInfo.getAndroidID(applicationContext),
+                -1, "", deviceInfo.getAndroidID(applicationContext),
                 deviceInfo.getIPAddress())
             dialogFragment.show(supportFragmentManager, "DeviceRegistration")
         }

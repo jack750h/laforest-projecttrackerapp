@@ -22,6 +22,8 @@ import java.io.File
 import java.io.FileReader
 import java.io.IOException
 import java.net.NetworkInterface
+import java.security.MessageDigest
+import java.util.UUID
 
 class DeviceInfoUtil(private val context: Context) {
 
@@ -105,6 +107,7 @@ class DeviceInfoUtil(private val context: Context) {
     }
 
     // Get MAC Address
+    @SuppressLint("HardwareIds")
     fun getMacAddress(): String {
         val wifiManager = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
         return wifiManager.connectionInfo.macAddress ?: "Unavailable"
@@ -156,4 +159,78 @@ class DeviceInfoUtil(private val context: Context) {
             0
         }
     }
+
+    @SuppressLint("HardwareIds")
+    fun getDeviceId(context: Context): String {
+        // Try to get ANDROID_ID first
+        val androidId = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ANDROID_ID
+        )
+
+        // If ANDROID_ID is valid, return it
+        if (!androidId.isNullOrBlank() && androidId != "9774d56d682e549c") {
+            return androidId
+        }
+
+        // Otherwise, fallback to stored/generated UUID
+        return getOrCreateUUID(context)
+    }
+
+    private fun getOrCreateUUID(context: Context): String {
+        val prefs = context.getSharedPreferences("device_prefs", Context.MODE_PRIVATE)
+        var uuid = prefs.getString("device_uuid", null)
+
+        if (uuid == null) {
+            uuid = UUID.randomUUID().toString()
+            prefs.edit().putString("device_uuid", uuid).apply()
+        }
+
+        return uuid
+    }
+
+    //Notes
+    /*
+    1. ANDROID_ID → stable per device, survives uninstall/reinstall.
+    2. Hardware info → makes collisions less likely on identical devices.
+    3. SHA-256 → produces a short, consistent identifier you can store.
+
+    Pros/Cons of Settings.Secure.ANDROID_ID:
+    * Pros
+    * It does not change when your app is uninstalled and reinstalled.
+    *
+    * Cons
+    * The device is factory reset, or
+    * A new user profile is created on the device.
+    * */
+
+    fun generateDeviceUniqueID(context: Context): String {
+        // Base ID from Android
+        val androidId = Settings.Secure.getString(
+            context.contentResolver,
+            Settings.Secure.ANDROID_ID
+        ) ?: "unknown"
+
+        // Some stable hardware info (doesn't require permissions)
+        val hardwareId = listOf(
+            Build.BOARD,
+            Build.BRAND,
+            Build.DEVICE,
+            Build.HARDWARE,
+            Build.MANUFACTURER,
+            Build.MODEL,
+            Build.PRODUCT
+        ).joinToString("_")
+
+        // Combine
+        val longId = androidId + "_" + hardwareId
+
+        // Hash with SHA-256 for fixed length and uniqueness
+        val md = MessageDigest.getInstance("SHA-256")
+        val digest = md.digest(longId.toByteArray())
+        println("udid: ${digest.joinToString("") { "%02x".format(it) }}")
+        return digest.joinToString("") { "%02x".format(it) }
+    }
 }
+
+//32f23ae8141d8680a85d123619c433173e1725431ce6a02c7d274c9dd7c0d8a2

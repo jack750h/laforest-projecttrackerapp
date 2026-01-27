@@ -8,19 +8,26 @@ import android.view.View
 import android.widget.Button
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
+import androidx.activity.viewModels
 import androidx.fragment.app.DialogFragment
+import androidx.fragment.app.activityViewModels
+import androidx.fragment.app.viewModels
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.textfield.TextInputEditText
 import com.laforest.projecttracker.ProjectTracker
 import com.laforest.projecttracker.R
 import com.laforest.projecttracker.api_classes.APIClient
+import com.laforest.projecttracker.common.Utils.levenshtein
 import com.laforest.projecttracker.listeners.AppListeners
+import com.laforest.projecttracker.viewmodel.DevicesViewModel
 import kotlinx.coroutines.launch
 
 class DeviceRegistration: DialogFragment(){
     private var listener: AppListeners? = null
     private lateinit var progressBar: ProgressBar
     private var apiClient = APIClient(ProjectTracker.database)
+    private val deviceViewModel: DevicesViewModel by activityViewModels()
 
     override fun onAttach(context: Context) {
         super.onAttach(context)
@@ -92,31 +99,114 @@ class DeviceRegistration: DialogFragment(){
         val submitButton = dialogView.findViewById<Button>(R.id.submitButton)
         val cancelButton = dialogView.findViewById<Button>(R.id.cancelButton)
 
+        //Edited: Sept 22, 2025
+        // Commented to handle additional layer to check for duplicate names
+
+//        submitButton.setOnClickListener {
+//            progressBar.visibility = View.VISIBLE
+//            lifecycleScope.launch {
+//                if (isEdit == true) {
+//                    val device = deviceId?.let { it1 ->
+//                        apiClient.requestUpdateDevice(
+//                            it1,
+//                            serial.text.toString(), ipaddress.text.toString()
+//                        )
+//                    }
+//                    //add extra layer to check if the device name exist in the list of the devices
+//                    if (device != null) {
+//                        listener?.onRegistrationSuccess(device)
+//                    }
+//                } else {
+//                    val device = apiClient.requestCreateNewDevice(name.text.toString(),
+//                        serial.text.toString(), ipaddress.text.toString()
+//                    )
+//                    if (device != null) {
+//                        listener?.onRegistrationSuccess(device)
+//                    }
+//                }
+//
+//                progressBar.visibility = View.GONE
+//                dismiss()
+//            }
+//        }
 
         submitButton.setOnClickListener {
             progressBar.visibility = View.VISIBLE
             lifecycleScope.launch {
-                if (isEdit == true) {
-                    val device = deviceId?.let { it1 ->
-                        apiClient.requestUpdateDevice(
-                            it1,
-                            serial.text.toString(), ipaddress.text.toString()
-                        )
+                val inputName = name.text.toString().trim().lowercase()
+
+                if (isEdit == true && deviceId != null) {
+                    // --- Edit mode with duplicate check ---
+                    val similarDevices = deviceViewModel.getSimilarDeviceNames(inputName, deviceId)
+
+                    val allOtherDevices = deviceViewModel.getAllOtherDevices(deviceId)
+                    val closest = allOtherDevices.minByOrNull { device ->
+                        levenshtein(inputName, device.Name.trim().lowercase())
                     }
-                    if (device != null) {
-                        listener?.onRegistrationSuccess(device)
+
+                    val isTooSimilar = when {
+                        similarDevices.isNotEmpty() -> true
+                        closest != null -> {
+                            val distance = levenshtein(inputName, closest.Name.trim().lowercase())
+                            distance <= 2 // threshold: adjust if needed
+                        }
+                        else -> false
+                    }
+
+                    if (isTooSimilar) {
+                        Toast.makeText(
+                            requireContext(),
+                            "A similar device name already exists!",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        val device = apiClient.requestUpdateDevice(
+                            deviceId,
+                            serial.text.toString().trim(),
+                            ipaddress.text.toString().trim()
+                        )
+                        if (device != null) {
+                            listener?.onRegistrationSuccess(device)
+                        }
                     }
                 } else {
-                    val device = apiClient.requestCreateNewDevice(name.text.toString(),
-                        serial.text.toString(), ipaddress.text.toString()
-                    )
-                    if (device != null) {
-                        listener?.onRegistrationSuccess(device)
+                    // --- Create mode with duplicate check ---
+                    val similarDevices = deviceViewModel.getSimilarDeviceNames(inputName, -1) // -1 means no exclusion
+
+                    val allDevices = deviceViewModel.getAllOtherDevices(-1)
+                    val closest = allDevices.minByOrNull { device ->
+                        levenshtein(inputName, device.Name.trim().lowercase())
+                    }
+
+                    val isTooSimilar = when {
+                        similarDevices.isNotEmpty() -> true
+                        closest != null -> {
+                            val distance = levenshtein(inputName, closest.Name.trim().lowercase())
+                            distance <= 2
+                        }
+                        else -> false
+                    }
+
+                    if (isTooSimilar) {
+                        Toast.makeText(
+                            requireContext(),
+                            "A similar device name already exists!",
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    } else {
+                        val device = apiClient.requestCreateNewDevice(
+                            inputName,
+                            serial.text.toString().trim(),
+                            ipaddress.text.toString().trim()
+                        )
+                        if (device != null) {
+                            listener?.onRegistrationSuccess(device)
+                            progressBar.visibility = View.GONE
+                            dismiss()
+                        }
                     }
                 }
 
-                progressBar.visibility = View.GONE
-                dismiss()
             }
         }
 

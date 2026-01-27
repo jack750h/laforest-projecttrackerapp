@@ -10,6 +10,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.content.SharedPreferences
+import com.google.firebase.FirebaseApp
+import com.google.firebase.crashlytics.FirebaseCrashlytics
 import com.laforest.projecttracker.common.BarcodeScannerHelper
 import com.laforest.projecttracker.common.DataSync
 import com.laforest.projecttracker.common.Utils
@@ -39,8 +41,13 @@ class ProjectTracker: Application() {
         super.onCreate()
         database = AppDatabase.getDatabase(this)
         BarcodeScannerHelper.initialize(this)
+        FirebaseApp.initializeApp(this)
+        // Optional: set a custom log
+        FirebaseCrashlytics.getInstance().log("Crashlytics initialized")
         Utils.init(this)
         instance = this
+
+        //throw RuntimeException("Test Crash") // Force a crash
 
         if (isFirstLaunch()) {
             coroutineScope.launch {
